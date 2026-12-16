@@ -35,7 +35,7 @@ export function celebrationImage(prompt: string, size: ImageSize = "landscape_4_
   return (
     IMAGE_MANIFEST[`${prompt}::${size}`] ??
     IMAGE_MANIFEST[`${prompt}::portrait_4_3`] ??
-    "/images/1f4317f784eda5d2.webp"
+    "/images/ff3101fffe1faebf.webp"
   );
 }
 
