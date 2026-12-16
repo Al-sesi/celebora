@@ -7,7 +7,7 @@ import { Logo } from "@/components/site/Logo";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { logout } from "@/lib/actions/auth";
 
-type ShellUser = { name: string; email: string; avatarUrl: string | null; plan: string };
+type ShellUser = { name: string; email: string; avatarUrl: string | null; plan: string; isAdmin: boolean };
 
 const NAV: { href: string; label: string; icon: IconName; exact?: boolean }[] = [
   { href: "/dashboard", label: "Overview", icon: "grid", exact: true },
@@ -52,9 +52,13 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
+  const items: typeof NAV = user.isAdmin
+    ? [...NAV, { href: "/admin", label: "Admin Console", icon: "shield" }]
+    : NAV;
+
   const nav = (
     <nav className="flex flex-1 flex-col gap-1" aria-label="Dashboard">
-      {NAV.map((item) => {
+      {items.map((item) => {
         const active = isActive(item.href, item.exact);
         return (
           <Link

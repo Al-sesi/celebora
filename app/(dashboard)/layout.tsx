@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { DashboardShell, DashboardShellFallback } from "@/components/dashboard/DashboardShell";
 import { AccountSuspended } from "@/components/dashboard/AccountSuspended";
+import { isAdminRole } from "@/lib/admin-permissions";
 import { getOwnerSession } from "@/lib/projects-server";
 import { signStoragePaths } from "@/lib/public-site";
 
@@ -35,6 +36,7 @@ async function DashboardFrame({ children }: { children: ReactNode }) {
         email: session.user.email ?? "",
         avatarUrl,
         plan: session.profile.plan,
+        isAdmin: isAdminRole(session.profile.role),
       }}
     >
       {children}
