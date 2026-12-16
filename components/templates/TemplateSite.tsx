@@ -5,9 +5,10 @@ import { getTemplate, type TemplateDef } from "@/lib/templates";
 import type { SiteRenderData } from "@/lib/types";
 import { Hero } from "./Heroes";
 import { SectionBody } from "./Sections";
+import { TemplateRoot } from "./TemplateRoot";
 import { monogramOf, templateStyle } from "./utils";
 
-const ORNATE_HEROES = new Set(["aurelia", "rosalie", "monarch", "heirloom", "adaeze"]);
+const ORNATE_HEROES = new Set(["aurelia", "rosalie", "monarch", "heirloom", "adaeze", "nocturne", "celeste", "soleil"]);
 const MEMORY_HIDDEN = new Set(["countdown", "rsvp", "gifts"]);
 
 function sectionsFor(data: SiteRenderData): ResolvedSection[] {
@@ -99,11 +100,14 @@ export function TemplateSite({
   data,
   templateSlug,
   template: templateOverride,
+  animate = true,
 }: {
   data: SiteRenderData;
   templateSlug: string;
   /** Resolved definition (from the admin-managed catalogue) for slugs not built in. */
   template?: TemplateDef;
+  /** Motion layer; disabled inside the editor's scaled live preview. */
+  animate?: boolean;
 }) {
   const template = templateOverride ?? getTemplate(templateSlug);
   const sections = sectionsFor(data);
@@ -124,11 +128,7 @@ export function TemplateSite({
     data.mode === "live" && Boolean(data.slug) && data.settings.privacy.guestUploadsEnabled;
 
   return (
-    <div
-      className="tsite min-h-screen overflow-x-clip antialiased"
-      style={templateStyle(data, template)}
-      data-template={template.slug}
-    >
+    <TemplateRoot style={templateStyle(data, template)} templateSlug={template.slug} animate={animate}>
       <Hero data={data} template={template} memories={memories} anchors={anchors} />
 
       <main>
@@ -139,7 +139,7 @@ export function TemplateSite({
             <section
               key={section.ref}
               id={anchorId}
-              className={`scroll-mt-4 px-5 py-14 sm:px-8 sm:py-20 ${
+              className={`reveal scroll-mt-4 px-5 py-14 sm:px-8 sm:py-20 ${
                 tinted ? "border-y border-[var(--t-line)]/70 bg-[var(--t-surface)]/50" : ""
               }`}
             >
@@ -152,6 +152,6 @@ export function TemplateSite({
       {showUploadCallout && data.slug && <UploadCallout data={data} slug={data.slug} />}
 
       <SiteFooter data={data} slug={data.slug} />
-    </div>
+    </TemplateRoot>
   );
 }

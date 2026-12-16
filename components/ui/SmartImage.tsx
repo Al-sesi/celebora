@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+import Image from "next/image";
 
 type SmartImageProps = {
   src: string;
@@ -12,8 +12,8 @@ type SmartImageProps = {
 };
 
 /**
- * A robust image element with a warm skeleton placeholder behind it. Remote
- * celebration photography is loaded lazily by default for fast first paint.
+ * Responsive image with a warm skeleton placeholder. Uses next/image for
+ * automatic resizing, modern formats and lazy loading.
  */
 export function SmartImage({
   src,
@@ -21,16 +21,17 @@ export function SmartImage({
   className = "",
   imgClassName = "",
   priority = false,
+  sizes = "(max-width: 768px) 100vw, 50vw",
 }: SmartImageProps) {
   return (
     <div className={`img-skeleton relative overflow-hidden ${className}`}>
-      <img
+      <Image
         src={src}
         alt={alt}
-        loading={priority ? "eager" : "lazy"}
-        decoding="async"
-        fetchPriority={priority ? "high" : "auto"}
-        className={`h-full w-full object-cover ${imgClassName}`}
+        fill
+        sizes={sizes}
+        priority={priority}
+        className={`object-cover ${imgClassName}`}
       />
     </div>
   );

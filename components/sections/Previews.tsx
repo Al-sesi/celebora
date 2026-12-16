@@ -33,6 +33,7 @@ export function Previews() {
                   <SmartImage
                     src={preview.image}
                     alt={preview.title}
+                    sizes="(max-width: 1024px) 100vw, 60vw"
                     className="h-full w-full"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/15 to-transparent" />

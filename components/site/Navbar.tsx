@@ -72,15 +72,20 @@ export function Navbar() {
             </Button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            className="grid h-11 w-11 place-items-center rounded-full border border-line bg-ivory/70 text-ink transition-colors hover:bg-cream lg:hidden"
-          >
-            <Icon name={open ? "close" : "menu"} size={20} />
-          </button>
+          <div className="flex items-center gap-1.5 lg:hidden">
+            <Button href="/login" variant="ghost" size="sm" className="py-2.5 max-[359px]:hidden">
+              Login
+            </Button>
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-label={open ? "Close menu" : "Open menu"}
+              aria-expanded={open}
+              className="grid h-11 w-11 place-items-center rounded-full border border-line bg-ivory/70 text-ink transition-colors hover:bg-cream"
+            >
+              <Icon name={open ? "close" : "menu"} size={20} />
+            </button>
+          </div>
         </Container>
       </header>
 
@@ -98,7 +103,7 @@ export function Navbar() {
           }`}
         />
         <div
-          className={`absolute inset-x-0 top-0 origin-top overflow-hidden rounded-b-[2rem] border-b border-line bg-ivory px-6 pb-8 pt-24 shadow-[var(--shadow-lift)] transition-all duration-500 ease-[var(--ease-lux)] ${
+          className={`absolute inset-x-0 top-0 max-h-[100dvh] origin-top overflow-y-auto rounded-b-[2rem] border-b border-line bg-ivory px-6 pb-8 pt-24 shadow-[var(--shadow-lift)] transition-all duration-500 ease-[var(--ease-lux)] ${
             open ? "translate-y-0 opacity-100" : "-translate-y-6 opacity-0"
           }`}
         >

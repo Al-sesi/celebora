@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -51,8 +52,7 @@ async function TemplatesContent() {
           {rows.map((item) => (
             <article key={item.id} className="flex flex-col overflow-hidden rounded-[1.4rem] border border-line bg-white shadow-[var(--shadow-soft)]">
               <div className="relative aspect-[16/10] bg-cream">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.imagePreview} alt="" className="h-full w-full object-cover" />
+                <Image src={item.imagePreview} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="object-cover" />
                 <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
                   <Badge tone={item.active ? "success" : "danger"}>{item.active ? "Active" : "Inactive"}</Badge>
                   {item.featured ? <Badge tone="gold">Featured</Badge> : null}

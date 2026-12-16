@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { Field, inputClass, MiniButton, Notice, Panel, Toggle } from "@/components/editor/ui";
@@ -101,12 +102,11 @@ export function GalleryTab({
               return (
                 <li key={item.id} className="rounded-2xl border border-line bg-cream/30 p-3">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="h-24 w-full overflow-hidden rounded-xl bg-cream sm:h-20 sm:w-28">
+                    <div className="relative h-24 w-full overflow-hidden rounded-xl bg-cream sm:h-20 sm:w-28">
                       {item.kind === "video" ? (
                         <video src={`${item.url}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" />
                       ) : (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.thumbUrl || item.url} alt="" className="h-full w-full object-cover" />
+                        <Image src={item.thumbUrl || item.url} alt="" fill sizes="(max-width: 640px) 100vw, 112px" className="object-cover" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -421,8 +421,7 @@ function MediaTile({
         {item.kind === "video" ? (
           <video src={`${item.url}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" />
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.thumbUrl || item.url} alt="" className="h-full w-full object-cover" />
+          <Image src={item.thumbUrl || item.url} alt="" fill sizes="(max-width: 640px) 50vw, 33vw" className="object-cover" />
         )}
         {item.kind === "video" ? (
           <span className="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-ink/80 text-ivory">

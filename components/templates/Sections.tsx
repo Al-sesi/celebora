@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { formatEventDateShort, formatTimeRange, isPastDate } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
@@ -298,8 +299,7 @@ function EventsSection({ data, section, ornate, index }: SectionProps) {
               >
                 {image && (
                   <div className="relative min-h-[160px] sm:min-h-full">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    <Image src={image} alt="" fill sizes="(max-width: 640px) 100vw, 220px" className="object-cover" />
                   </div>
                 )}
                 <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:p-7">
@@ -352,7 +352,7 @@ function EventsSection({ data, section, ornate, index }: SectionProps) {
                             href={directions}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--t-accent)] px-4 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--t-accent)] transition hover:bg-[var(--t-accent)] hover:text-[var(--t-on-accent)]"
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--t-accent)] px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--t-accent)] transition hover:bg-[var(--t-accent)] hover:text-[var(--t-on-accent)]"
                           >
                             Directions
                           </a>

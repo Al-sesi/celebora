@@ -27,7 +27,7 @@ const craftPoints = [
   },
 ];
 
-export function Testimonials() {
+export function Craft() {
   return (
     <section id="craft" className="relative py-20 lg:py-28">
       <Container>

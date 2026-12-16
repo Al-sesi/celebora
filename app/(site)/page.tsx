@@ -5,7 +5,7 @@ import { HowItWorks } from "@/components/sections/HowItWorks";
 import { Benefits } from "@/components/sections/Benefits";
 import { Previews } from "@/components/sections/Previews";
 import { Pricing } from "@/components/sections/Pricing";
-import { Testimonials } from "@/components/sections/Testimonials";
+import { Craft } from "@/components/sections/Craft";
 import { Faq } from "@/components/sections/Faq";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { siteConfig } from "@/lib/site";
@@ -37,7 +37,7 @@ export default function HomePage() {
       <Benefits />
       <Previews />
       <Pricing />
-      <Testimonials />
+      <Craft />
       <Faq />
       <CtaBand />
     </>

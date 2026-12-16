@@ -379,6 +379,219 @@
   );
 }
 
+/* ==========================================================================
+   TEMPLATE MOTION
+   Cinematic, GPU-friendly motion for celebration websites (transform/opacity
+   only). Scroll reveals are opt-in via `.js-motion`, which TemplateRoot adds
+   once JS is running — so guests without JS still see every section. All of
+   it collapses under the prefers-reduced-motion guard above.
+   ========================================================================== */
+@keyframes t-kenburns {
+  0% {
+    transform: scale(1.06) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.17) translate3d(-1.6%, -1.4%, 0);
+  }
+}
+@keyframes t-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes t-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes t-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes t-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes t-shimmer {
+  0% {
+    background-position: -160% 0;
+  }
+  100% {
+    background-position: 260% 0;
+  }
+}
+@keyframes t-cue {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateY(7px);
+    opacity: 0.35;
+  }
+}
+@keyframes t-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.tsite .t-kenburns {
+  animation: t-kenburns 26s ease-in-out infinite alternate;
+}
+.tsite .t-rise {
+  animation: t-rise 0.9s var(--ease-lux) both;
+}
+
+/* Staggered entrance for a hero's content group. */
+.tsite .t-stagger > * {
+  animation: t-rise 0.85s var(--ease-lux) both;
+}
+.tsite .t-stagger > *:nth-child(1) {
+  animation-delay: 0.05s;
+}
+.tsite .t-stagger > *:nth-child(2) {
+  animation-delay: 0.13s;
+}
+.tsite .t-stagger > *:nth-child(3) {
+  animation-delay: 0.21s;
+}
+.tsite .t-stagger > *:nth-child(4) {
+  animation-delay: 0.29s;
+}
+.tsite .t-stagger > *:nth-child(5) {
+  animation-delay: 0.37s;
+}
+.tsite .t-stagger > *:nth-child(6) {
+  animation-delay: 0.45s;
+}
+.tsite .t-stagger > *:nth-child(7) {
+  animation-delay: 0.53s;
+}
+.tsite .t-stagger > *:nth-child(n + 8) {
+  animation-delay: 0.6s;
+}
+
+/* Champagne gold shimmering display text (dark luxury heroes). */
+.tsite .t-gild {
+  background-image: linear-gradient(
+    100deg,
+    #b8935a 0%,
+    #e9cf94 26%,
+    #fff4da 46%,
+    #e9cf94 66%,
+    #b8935a 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: t-shimmer 6.5s linear infinite;
+}
+/* Shimmering hairline rule. */
+.tsite .t-gild-line {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--t-accent-soft),
+    #fff4da,
+    var(--t-accent-soft),
+    transparent
+  );
+  background-size: 220% 100%;
+  animation: t-shimmer 5s linear infinite;
+}
+.tsite .t-draw {
+  transform-origin: center;
+  animation: t-draw 1.2s var(--ease-lux) both;
+}
+
+.tsite .t-float {
+  animation: t-float 7s ease-in-out infinite;
+}
+.tsite .t-twinkle {
+  animation: t-twinkle 3.4s ease-in-out infinite;
+}
+.tsite .t-rays {
+  animation: t-spin 90s linear infinite;
+}
+.tsite .t-cue {
+  animation: t-cue 2.2s ease-in-out infinite;
+}
+
+/* Floating light particles for cinematic heroes. */
+.tsite .t-particle {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 241, 214, 0.95), rgba(255, 214, 140, 0) 70%);
+  animation:
+    t-float 9s ease-in-out infinite,
+    t-twinkle 4.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Twinkling starfield for the celestial hero. */
+.tsite .t-stars {
+  background-image:
+    radial-gradient(1.6px 1.6px at 18% 24%, rgba(255, 255, 255, 0.95), transparent),
+    radial-gradient(1.2px 1.2px at 62% 14%, rgba(255, 240, 210, 0.85), transparent),
+    radial-gradient(1.4px 1.4px at 84% 38%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1px 1px at 34% 62%, rgba(255, 240, 210, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 72% 78%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 8% 82%, rgba(255, 240, 210, 0.7), transparent),
+    radial-gradient(1.2px 1.2px at 48% 44%, rgba(255, 255, 255, 0.7), transparent);
+  background-repeat: repeat;
+  background-size: 240px 240px;
+  animation: t-twinkle 5s ease-in-out infinite;
+}
+
+/* JS-driven parallax / pointer-tilt hooks (TemplateRoot). */
+.tsite [data-parallax] {
+  will-change: transform;
+}
+.tsite [data-tilt] {
+  transition: transform 0.45s var(--ease-lux);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Scroll reveals: visible by default, animated only once JS opts in. */
+.tsite .reveal {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.tsite.js-motion .reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.95s var(--ease-lux),
+    transform 0.95s var(--ease-lux);
+}
+.tsite.js-motion .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
 /* Thin scrollbars inside editor panels */
 .thin-scroll {
   scrollbar-width: thin;

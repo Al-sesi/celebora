@@ -13,7 +13,7 @@ type BrowserFrameProps = {
  * rather than flat product cards.
  */
 export function BrowserFrame({
-  url = "celebora.example.com",
+  url = "celebora.link/your-celebration",
   children,
   className = "",
   tone = "light",

@@ -30,9 +30,9 @@ export type PlatformSettings = {
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   platformName: "Celebora",
   tagline: "Your special moments deserve a beautiful place.",
-  contactEmail: "hello@celebora.example.com",
-  contactPhone: "+000 000 0000",
-  contactLocation: "Lagos · London · Everywhere",
+  contactEmail: "celebora01@gmail.com",
+  contactPhone: "",
+  contactLocation: "Online · Available everywhere",
   pricingEyebrow: "Packages",
   pricingHeading: "Three experiences, one beautiful celebration.",
   pricingDescription:

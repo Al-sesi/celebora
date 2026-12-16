@@ -1,3 +1,5 @@
+import { IMAGE_MANIFEST } from "@/lib/image-manifest";
+
 /* =============================================================================
    SITE CONFIGURATION & CONTENT
    -----------------------------------------------------------------------------
@@ -13,15 +15,13 @@ export const siteConfig = {
   description:
     "Celebora is a premium platform for building beautiful personalised websites for life's celebrations — weddings, birthdays, naming ceremonies, graduations and more. Share one elegant link with everyone you love.",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "") || "https://celebora.vercel.app",
-  email: "hello@celebora.example.com",
-  phone: "+000 000 0000",
-  location: "Lagos · London · Everywhere",
+  email: "celebora01@gmail.com",
+  location: "Online · Available everywhere",
 } as const;
 
 /* -----------------------------------------------------------------------------
    Imagery
-   A single helper keeps every remote photo consistently composed and
-   optimised for the layout it appears in.
+   Static, pre-optimized local WebP assets keyed by the original prompt + size.
 ----------------------------------------------------------------------------- */
 export type ImageSize =
   | "square_hd"
@@ -32,10 +32,11 @@ export type ImageSize =
   | "landscape_16_9";
 
 export function celebrationImage(prompt: string, size: ImageSize = "landscape_4_3") {
-  const styled = `${prompt}, professional editorial photography, natural soft light, warm elegant colour grading, shallow depth of field, high detail`;
-  return `https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=${encodeURIComponent(
-    styled,
-  )}&image_size=${size}`;
+  return (
+    IMAGE_MANIFEST[`${prompt}::${size}`] ??
+    IMAGE_MANIFEST[`${prompt}::portrait_4_3`] ??
+    "/images/1f4317f784eda5d2.webp"
+  );
 }
 
 /* -----------------------------------------------------------------------------
@@ -358,6 +359,58 @@ export const templates: Template[] = [
     ),
     accent: "#3b4bdc",
   },
+  {
+    slug: "soleil",
+    name: "Soleil",
+    style: "Golden Hour",
+    occasion: "Weddings · Birthdays",
+    description:
+      "Sun-warmed amber and cream with a slow-turning sunburst, arched photography and editorial type for celebrations that glow.",
+    image: celebrationImage(
+      "a golden hour celebration website preview, warm amber sunburst rays and cream editorial typography",
+      "portrait_16_9",
+    ),
+    accent: "#d98e32",
+  },
+  {
+    slug: "zuri",
+    name: "Zuri",
+    style: "Bold Contemporary",
+    occasion: "Birthdays · Celebrations",
+    description:
+      "Confident magenta and tangerine, oversized type, floating sticker shapes and a playful photo stack for loud, joyful celebrations.",
+    image: celebrationImage(
+      "a bold contemporary celebration website preview, magenta and tangerine colour blocks with oversized playful typography",
+      "portrait_16_9",
+    ),
+    accent: "#b83280",
+  },
+  {
+    slug: "nocturne",
+    name: "Nocturne",
+    style: "Cinematic Noir",
+    occasion: "Weddings · Anniversaries",
+    description:
+      "A cinematic, after-dark experience — slow-drifting photography, champagne-gold shimmer and floating light for a truly luxurious celebration.",
+    image: celebrationImage(
+      "a cinematic noir luxury wedding website preview, dark charcoal with champagne gold shimmer and dramatic serif typography",
+      "portrait_16_9",
+    ),
+    accent: "#d4af6a",
+  },
+  {
+    slug: "celeste",
+    name: "Celeste",
+    style: "Celestial Luxury",
+    occasion: "Weddings · Engagements",
+    description:
+      "A midnight sky of twinkling stars, a crescent-arched portrait and graceful script — a dreamlike celebration written in the stars.",
+    image: celebrationImage(
+      "a celestial luxury wedding website preview, midnight navy starfield with gold crescent arch and elegant script typography",
+      "portrait_16_9",
+    ),
+    accent: "#e8c877",
+  },
 ];
 
 /* -----------------------------------------------------------------------------
@@ -514,46 +567,6 @@ export const previews: Preview[] = [
 
 
 /* -----------------------------------------------------------------------------
-   Testimonials — CLEARLY MARKED PLACEHOLDER CONTENT
-   `isPlaceholder` renders a visible "Sample" badge. Replace with genuine
-   customer stories before launch.
------------------------------------------------------------------------------ */
-export type Testimonial = {
-  quote: string;
-  name: string;
-  role: string;
-  initials: string;
-  isPlaceholder: boolean;
-};
-
-export const testimonials: Testimonial[] = [
-  {
-    quote:
-      "This is a sample testimonial placeholder. Replace it with a genuine story from a real customer once the platform is live.",
-    name: "Placeholder Name",
-    role: "Wedding · Placeholder City",
-    initials: "PN",
-    isPlaceholder: true,
-  },
-  {
-    quote:
-      "This is a sample testimonial placeholder. Replace it with a genuine story from a real customer once the platform is live.",
-    name: "Placeholder Name",
-    role: "Birthday · Placeholder City",
-    initials: "PN",
-    isPlaceholder: true,
-  },
-  {
-    quote:
-      "This is a sample testimonial placeholder. Replace it with a genuine story from a real customer once the platform is live.",
-    name: "Placeholder Name",
-    role: "Naming Ceremony · Placeholder City",
-    initials: "PN",
-    isPlaceholder: true,
-  },
-];
-
-/* -----------------------------------------------------------------------------
    FAQ
 ----------------------------------------------------------------------------- */
 export type Faq = { question: string; answer: string };
@@ -620,15 +633,8 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
     links: [
       { label: "Login", href: "/login" },
       { label: "Create Your Website", href: "/create" },
-      { label: "Contact", href: "/create#contact" },
+      { label: "Contact", href: "mailto:celebora01@gmail.com" },
       { label: "FAQ", href: "/#faq" },
     ],
   },
-];
-
-export const socialLinks: { label: string; href: string; icon: string }[] = [
-  { label: "Instagram", href: "#", icon: "instagram" },
-  { label: "Facebook", href: "#", icon: "facebook" },
-  { label: "TikTok", href: "#", icon: "tiktok" },
-  { label: "X", href: "#", icon: "x" },
 ];

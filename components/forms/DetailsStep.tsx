@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
@@ -173,10 +174,9 @@ export function DetailsStep({ project }: { project: DetailsProject }) {
                 <div key={key} className="flex flex-col gap-2 sm:col-span-2">
                   <span className={labelClass}>{label}</span>
                   <div className="flex flex-col gap-4 rounded-[1.25rem] border border-dashed border-line bg-cream/40 p-4 sm:flex-row sm:items-center">
-                    <div className="h-28 w-full overflow-hidden rounded-2xl bg-cream sm:w-44">
+                    <div className="relative h-28 w-full overflow-hidden rounded-2xl bg-cream sm:w-44">
                       {heroUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={heroUrl} alt="" className="h-full w-full object-cover" />
+                        <Image src={heroUrl} alt="" fill sizes="(max-width: 640px) 100vw, 176px" className="object-cover" />
                       ) : (
                         <span className="grid h-full w-full place-items-center text-muted">
                           <Icon name="image" size={22} />

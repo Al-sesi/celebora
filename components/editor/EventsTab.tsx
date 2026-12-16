@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { Icon } from "@/components/ui/Icon";
 import { Field, inputClass, MiniButton, Notice, Panel } from "@/components/editor/ui";
 import { uploadOwnerFile } from "@/components/editor/upload";
@@ -248,10 +249,9 @@ function EventPhoto({
 
   return (
     <div className="flex items-center gap-3">
-      <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
+      <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
         {url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt="" className="h-full w-full object-cover" />
+          <Image src={url} alt="" fill sizes="80px" className="object-cover" />
         ) : (
           <span className="grid h-full w-full place-items-center text-muted">
             <Icon name="image" size={16} />

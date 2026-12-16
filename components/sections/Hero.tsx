@@ -100,6 +100,7 @@ export function Hero() {
                   src={heroMain}
                   alt="A couple celebrating their wedding day"
                   priority
+                  sizes="(max-width: 1024px) 90vw, 40vw"
                   className="h-full w-full"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/45 via-transparent to-transparent" />
@@ -135,6 +136,7 @@ export function Hero() {
                   <SmartImage
                     src={heroInset}
                     alt="Guests celebrating together"
+                    sizes="56px"
                     className="h-14 w-14 shrink-0 rounded-xl"
                   />
                   <div className="min-w-0">

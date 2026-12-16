@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { auditAs, requireAdmin } from "@/lib/admin";
 import { isCurrencyCode, majorToMinor } from "@/lib/currencies";
 import { storageGbToBytes, type PackageStatus } from "@/lib/packages";
@@ -146,6 +147,7 @@ export async function savePackage(input: PackageSaveInput): Promise<PackageSaveR
             }
           : {}),
       });
+      updateTag("packages");
       return { ok: true, id: String(existing.id) };
     }
 
@@ -171,6 +173,7 @@ export async function savePackage(input: PackageSaveInput): Promise<PackageSaveR
       currency,
       status,
     });
+    updateTag("packages");
     return { ok: true, id: String(inserted.id) };
   } catch {
     return { ok: false, error: "The package could not be saved right now." };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { Icon } from "@/components/ui/Icon";
 import { Field, inputClass, Notice, Panel } from "@/components/editor/ui";
 import { uploadOwnerFile } from "@/components/editor/upload";
@@ -97,10 +98,9 @@ export function ContentTab({
 
       <Panel title="Main photograph" description="The cover image guests see first.">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="h-32 w-full overflow-hidden rounded-2xl bg-cream sm:w-52">
+          <div className="relative h-32 w-full overflow-hidden rounded-2xl bg-cream sm:w-52">
             {heroUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={heroUrl} alt="" className="h-full w-full object-cover" />
+              <Image src={heroUrl} alt="" fill sizes="(max-width: 640px) 100vw, 208px" className="object-cover" />
             ) : (
               <span className="grid h-full w-full place-items-center text-muted">
                 <Icon name="image" size={24} />

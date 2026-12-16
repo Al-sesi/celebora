@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { Container } from "@/components/ui/Container";
 import { PageHeader } from "@/components/site/PageHeader";
 import { TemplateGrid } from "@/components/site/TemplateGrid";
@@ -35,7 +34,6 @@ export default function TemplatesPage() {
 }
 
 async function TemplatesGrid() {
-  await connection();
   const items = await listPublicTemplateCards();
   if (items.length === 0) {
     return (

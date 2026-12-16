@@ -453,7 +453,7 @@ export function EditorShell({
               </div>
               <div className="max-h-[calc(100vh-13rem)] overflow-y-auto overflow-x-hidden bg-cream/40">
                 <div style={{ zoom: 0.56 }} aria-label="Website preview">
-                  <TemplateSite data={previewData} templateSlug={templateSlug} template={activeTemplate} />
+                  <TemplateSite data={previewData} templateSlug={templateSlug} template={activeTemplate} animate={false} />
                 </div>
               </div>
             </div>
@@ -482,7 +482,7 @@ export function EditorShell({
             </button>
           </div>
           <div className="flex-1 overflow-y-auto bg-ivory">
-            <TemplateSite data={previewData} templateSlug={templateSlug} template={activeTemplate} />
+            <TemplateSite data={previewData} templateSlug={templateSlug} template={activeTemplate} animate={false} />
           </div>
         </div>
       ) : null}

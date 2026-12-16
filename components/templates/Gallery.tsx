@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import type { AlbumWithMedia, MediaWithUrls } from "@/lib/types";
 
 type Props = {
@@ -26,15 +27,14 @@ function ThumbImage({ src, alt }: { src: string; alt: string }) {
   return (
     <>
       {!loaded && <span className="img-skeleton absolute inset-0" aria-hidden="true" />}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Image
         src={src}
         alt={alt}
-        loading="lazy"
-        decoding="async"
+        fill
+        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(true)}
-        className={`h-full w-full object-cover transition duration-700 ${loaded ? "scale-100 opacity-100" : "scale-105 opacity-0"}`}
+        className={`object-cover transition duration-700 ${loaded ? "scale-100 opacity-100" : "scale-105 opacity-0"}`}
       />
     </>
   );
@@ -129,7 +129,7 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
           <button
             type="button"
             onClick={() => selectAlbum("all")}
-            className={`rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] transition ${
+            className={`rounded-full px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition ${
               activeAlbum === "all"
                 ? "bg-[var(--t-accent)] text-[var(--t-on-accent)]"
                 : "border border-[var(--t-line)] bg-[var(--t-surface)] text-[var(--t-ink)] hover:border-[var(--t-accent)]"
@@ -143,7 +143,7 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
             key={album.id}
             type="button"
             onClick={() => selectAlbum(album.id)}
-            className={`rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] transition ${
+            className={`rounded-full px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition ${
               activeAlbum === album.id
                 ? "bg-[var(--t-accent)] text-[var(--t-on-accent)]"
                 : "border border-[var(--t-line)] bg-[var(--t-surface)] text-[var(--t-ink)] hover:border-[var(--t-accent)]"
@@ -302,12 +302,13 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
               </button>
             )}
             {lightboxItem.kind === "image" ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 key={lightboxItem.id}
                 src={lightboxItem.url || lightboxItem.thumbUrl}
                 alt={lightboxItem.caption || "Celebration photograph"}
-                className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
+                fill
+                sizes="100vw"
+                className="object-contain"
               />
             ) : (
               <video

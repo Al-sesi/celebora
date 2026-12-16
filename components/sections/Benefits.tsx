@@ -37,6 +37,7 @@ export function Benefits() {
             <SmartImage
               src={featureImage}
               alt="A beautifully styled celebration gathering"
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 92vw, 80vw"
               className="h-64 w-full sm:h-72 lg:h-80"
               imgClassName="transition-transform duration-[1.6s] ease-[var(--ease-lux)] group-hover:scale-[1.05]"
             />

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cacheLife, cacheTag } from "next/cache";
 import { TEMPLATES, getTemplate, type TemplateDef } from "@/lib/templates";
 import { occasionCategories } from "@/lib/occasions";
 import { signStoragePaths } from "@/lib/public-site";
@@ -19,15 +20,22 @@ function isExternal(ref: string): boolean {
   return /^(https?:\/\/|\/|data:|blob:)/i.test(ref);
 }
 
-function codeFallback(includeInactive: boolean): CatalogTemplate[] {
-  return TEMPLATES.map((t, index) => ({
+const FEATURED_SLUGS = ["aurelia", "rosalie", "monarch", "nocturne", "celeste"];
+
+function codeEntry(t: TemplateDef, sortOrder: number): CatalogTemplate {
+  return {
     ...t,
     active: true,
-    featured: ["aurelia", "rosalie", "monarch"].includes(t.slug),
-    packageSlugs: [],
-    sortOrder: index + 1,
+    featured: FEATURED_SLUGS.includes(t.slug),
+    packageSlugs: t.packages ?? [],
+    sortOrder,
     baseSlug: t.slug,
-  })).filter(() => includeInactive || true);
+  };
+}
+
+function codeFallback(includeInactive: boolean): CatalogTemplate[] {
+  void includeInactive;
+  return TEMPLATES.map((t, index) => codeEntry(t, index + 1));
 }
 
 function toCategories(value: unknown): OccasionCategorySlug[] | null {
@@ -48,6 +56,10 @@ function toFeatures(value: unknown): string[] | null {
  * Supabase (or before the migration is applied) the built-in ten are used.
  */
 export async function getCatalog(opts: { includeInactive?: boolean } = {}): Promise<CatalogTemplate[]> {
+  "use cache";
+  cacheTag("templates");
+  // Signed preview URLs live for 2h, so the cache must expire well before that.
+  cacheLife({ stale: 300, revalidate: 300, expire: 1800 });
   const includeInactive = Boolean(opts.includeInactive);
   let rows: Record<string, unknown>[] = [];
   try {
@@ -90,13 +102,25 @@ export async function getCatalog(opts: { includeInactive?: boolean } = {}): Prom
       categories,
       active: row.active !== false,
       featured: Boolean(row.featured),
-      packageSlugs: Array.isArray(row.package_slugs) ? row.package_slugs.map((s) => String(s)).filter(Boolean) : [],
+      packageSlugs: (() => {
+        const rowPkgs = Array.isArray(row.package_slugs)
+          ? row.package_slugs.map((s) => String(s)).filter(Boolean)
+          : [];
+        return rowPkgs.length > 0 ? rowPkgs : (base.packages ?? []);
+      })(),
       sortOrder: Number.isFinite(Number(row.sort_order)) ? Number(row.sort_order) : index + 1,
       baseSlug,
     };
   });
 
-  return includeInactive ? merged : merged.filter((t) => t.active);
+  // Designs added in code after the DB seed still appear without a migration.
+  const dbSlugs = new Set(merged.map((t) => t.slug));
+  const extras = TEMPLATES.filter((t) => !dbSlugs.has(t.slug)).map((t, i) =>
+    codeEntry(t, merged.length + i + 1),
+  );
+  const all = [...merged, ...extras];
+
+  return includeInactive ? all : all.filter((t) => t.active);
 }
 
 /** Strips admin-only flags so a catalogue entry can be handed to client components. */

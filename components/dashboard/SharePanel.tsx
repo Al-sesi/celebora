@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { CopyLinkButton } from "@/components/templates/CopyLink";
@@ -204,8 +205,9 @@ export function SharePanel({
           <Panel title="Social preview" description="How your link looks when shared on WhatsApp, Facebook and X.">
             <div className="overflow-hidden rounded-2xl border border-line bg-white">
               {coverUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={coverUrl} alt="" className="h-[190px] w-full object-cover" />
+                <div className="relative h-[190px] w-full">
+                  <Image src={coverUrl} alt="" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
+                </div>
               ) : (
                 <div className="grid h-[150px] w-full place-items-center bg-[linear-gradient(120deg,#fbf6ec,#f1e4cb)]">
                   <span className="font-display text-[1.4rem] text-gold-deep">{title.trim() || "Your celebration"}</span>

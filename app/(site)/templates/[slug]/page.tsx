@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
@@ -34,7 +33,6 @@ export default function TemplateDetailPage({
 }
 
 async function TemplateDetail({ params }: { params: Promise<{ slug: string }> }) {
-  await connection();
   const { slug } = await params;
   const all = await getCatalog();
   const template = all.find((item) => item.slug === slug);
@@ -107,6 +105,7 @@ async function TemplateDetail({ params }: { params: Promise<{ slug: string }> })
                   src={template.image}
                   alt={`${template.name} template`}
                   className="aspect-[16/11] w-full"
+                  sizes="(max-width: 1024px) 100vw, 55vw"
                   priority
                 />
               </BrowserFrame>
@@ -120,6 +119,7 @@ async function TemplateDetail({ params }: { params: Promise<{ slug: string }> })
                   <SmartImage
                     src={template.image}
                     alt={`${template.name} on a phone`}
+                    sizes="152px"
                     className="aspect-[9/16] w-full"
                   />
                 </div>

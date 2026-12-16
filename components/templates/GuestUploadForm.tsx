@@ -256,7 +256,7 @@ export function GuestUploadForm({
                     onClick={() => removeFile(index)}
                     disabled={busy}
                     aria-label={`Remove ${file.name}`}
-                    className="shrink-0 rounded-full border border-[var(--t-line)] px-2.5 py-1 text-[0.7rem] font-medium text-[var(--t-muted)] transition hover:border-[var(--t-accent)] hover:text-[var(--t-ink)]"
+                    className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-[var(--t-line)] px-3.5 py-2 text-[0.72rem] font-medium text-[var(--t-muted)] transition hover:border-[var(--t-accent)] hover:text-[var(--t-ink)]"
                   >
                     Remove
                   </button>

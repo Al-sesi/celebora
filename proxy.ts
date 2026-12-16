@@ -12,9 +12,33 @@ function copyCookies(from: NextResponse, to: NextResponse) {
 }
 
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
   const { pathname, search } = request.nextUrl;
 
+  const isProtected = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+  const isAuthOnly = AUTH_ONLY_PAGES.includes(pathname);
+
+  // Public pages (marketing, published celebrations, guest APIs) never need the
+  // session, so they skip the Supabase Auth round-trip entirely.
+  if (!isProtected && !isAuthOnly) return NextResponse.next({ request });
+
+  const hasSessionCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("auth-token"));
+
+  if (!hasSessionCookie) {
+    if (isProtected && request.method === "GET") {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/login";
+      redirectUrl.search = "";
+      redirectUrl.searchParams.set("next", `${pathname}${search ?? ""}`);
+      return NextResponse.redirect(redirectUrl);
+    }
+    return NextResponse.next({ request });
+  }
+
+  let response = NextResponse.next({ request });
   const { url, anonKey, configured } = getSupabaseEnv();
   if (!configured) return response;
 
@@ -39,10 +63,6 @@ export async function proxy(request: NextRequest) {
     user = null;
   }
 
-  const isProtected = PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-
   if (!user && isProtected && request.method === "GET") {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/login";
@@ -53,7 +73,7 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
 
-  if (user && AUTH_ONLY_PAGES.includes(pathname) && request.method === "GET") {
+  if (user && isAuthOnly && request.method === "GET") {
     const redirect = NextResponse.redirect(new URL("/dashboard", request.url));
     copyCookies(response, redirect);
     return redirect;

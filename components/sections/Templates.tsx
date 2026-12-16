@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -43,7 +42,6 @@ export function Templates() {
 }
 
 async function TemplatesGridLoader() {
-  await connection();
   const items = await listPublicTemplateCards();
   if (items.length === 0) {
     return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { INPUT_CLASS, LABEL_CLASS } from "@/components/admin/AdminKit";
 import { Toggle } from "@/components/editor/ui";
@@ -262,9 +263,8 @@ export function TemplateForm({
       <div className="flex min-w-0 flex-col gap-5">
         <section className="rounded-[1.4rem] border border-line bg-white p-5 shadow-[var(--shadow-soft)]">
           <h2 className="font-display text-[1.25rem] text-ink">Preview image</h2>
-          <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-cream">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={previewSrc} alt="" className="aspect-[4/3] w-full object-cover" />
+          <div className="relative mt-4 aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-cream">
+            <Image src={previewSrc} alt="" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
           </div>
           <div className="mt-4 flex flex-col gap-3">
             <label className="flex flex-col gap-1.5">

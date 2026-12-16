@@ -64,7 +64,7 @@ export function Countdown({
           {label}
         </p>
       )}
-      <div className="flex items-stretch justify-center gap-2 sm:gap-3" role="timer" aria-live="off">
+      <div className="flex w-full max-w-[22rem] items-stretch justify-center gap-1.5 sm:gap-3" role="timer" aria-live="off">
         {(units ?? [
           { label: "Days", value: 0 },
           { label: "Hours", value: 0 },
@@ -73,7 +73,7 @@ export function Countdown({
         ]).map((unit) => (
           <div
             key={unit.label}
-            className={`flex min-w-[64px] flex-col items-center rounded-2xl px-3 py-3 sm:min-w-[84px] sm:px-4 sm:py-4 ${
+            className={`flex min-w-0 flex-1 flex-col items-center rounded-2xl px-1.5 py-3 sm:min-w-[84px] sm:flex-none sm:px-4 sm:py-4 ${
               light
                 ? "border border-white/25 bg-white/10 text-white backdrop-blur"
                 : "border border-[var(--t-line)] bg-[var(--t-surface)] text-[var(--t-ink)] shadow-[0_10px_30px_-18px_rgba(0,0,0,0.35)]"
@@ -83,7 +83,7 @@ export function Countdown({
               {now === null ? "--" : String(unit.value).padStart(2, "0")}
             </span>
             <span
-              className={`mt-1.5 text-[9px] font-semibold uppercase tracking-[0.22em] sm:text-[10px] ${
+              className={`mt-1.5 text-[8px] font-semibold uppercase tracking-[0.12em] sm:text-[10px] sm:tracking-[0.22em] ${
                 light ? "text-white/70" : "text-[var(--t-muted)]"
               }`}
             >

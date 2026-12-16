@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Pricing } from "@/components/sections/Pricing";
 import { Faq } from "@/components/sections/Faq";
@@ -27,7 +26,6 @@ export default function PricingPage() {
 }
 
 async function PricingHeader() {
-  await connection();
   const settings = await getPlatformSettings();
   return (
     <PageHeader

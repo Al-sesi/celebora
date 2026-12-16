@@ -30,6 +30,7 @@ export function Occasions() {
             <SmartImage
               src={cover.image}
               alt={cover.title}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 92vw, 80vw"
               className="h-[22rem] w-full sm:h-[26rem] lg:h-[30rem]"
               imgClassName="transition-transform duration-[1.4s] ease-[var(--ease-lux)] group-hover:scale-[1.04]"
             />

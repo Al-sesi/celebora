@@ -77,13 +77,6 @@ export default function HelpPage() {
             <Icon name="mail" size={15} />
             Email support
           </a>
-          <a
-            href={`tel:${siteConfig.phone.replace(/\s/g, "")}`}
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 text-sm font-medium text-ink transition hover:border-ink"
-          >
-            <Icon name="phone" size={15} />
-            {siteConfig.phone}
-          </a>
         </div>
       </section>
     </div>

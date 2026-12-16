@@ -1,7 +1,7 @@
 import { Container } from "@/components/ui/Container";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "./Logo";
-import { footerColumns, siteConfig, socialLinks } from "@/lib/site";
+import { footerColumns, siteConfig } from "@/lib/site";
 import { getCopyrightYear } from "@/lib/build-info";
 
 export async function Footer() {
@@ -25,19 +25,6 @@ export async function Footer() {
             <p className="mt-5 text-[0.95rem] leading-relaxed text-ivory/65">
               {siteConfig.description}
             </p>
-
-            <div className="mt-7 flex items-center gap-3">
-              {socialLinks.map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  aria-label={social.label}
-                  className="grid h-10 w-10 place-items-center rounded-full border border-ivory/15 text-ivory/70 transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/60 hover:text-gold-soft"
-                >
-                  <Icon name={social.icon as never} size={17} />
-                </a>
-              ))}
-            </div>
           </div>
 
           <div className="grid gap-10 sm:grid-cols-3">
@@ -46,12 +33,12 @@ export async function Footer() {
                 <h3 className="font-sans text-[0.7rem] font-semibold uppercase tracking-[0.22em] text-gold-soft">
                   {column.title}
                 </h3>
-                <ul className="mt-5 space-y-3">
+                <ul className="mt-4 space-y-0.5">
                   {column.links.map((link) => (
                     <li key={link.label}>
                       <a
                         href={link.href}
-                        className="text-[0.9rem] text-ivory/65 transition-colors duration-300 hover:text-ivory"
+                        className="inline-block py-2 text-[0.9rem] text-ivory/65 transition-colors duration-300 hover:text-ivory"
                       >
                         {link.label}
                       </a>
@@ -63,9 +50,8 @@ export async function Footer() {
           </div>
         </div>
 
-        <div className="mt-14 grid gap-6 border-t border-ivory/10 pt-8 sm:grid-cols-3">
+        <div className="mt-14 grid gap-6 border-t border-ivory/10 pt-8 sm:grid-cols-2">
           <ContactItem label="Email" value={siteConfig.email} icon="mail" />
-          <ContactItem label="Phone" value={siteConfig.phone} icon="phone" />
           <ContactItem label="Where we are" value={siteConfig.location} icon="sparkle" />
         </div>
 
@@ -95,7 +81,13 @@ function ContactItem({
       </span>
       <div>
         <p className="text-[0.7rem] uppercase tracking-[0.18em] text-ivory/40">{label}</p>
-        <p className="mt-1 text-[0.9rem] text-ivory/80">{value}</p>
+        {icon === "mail" ? (
+          <a href={`mailto:${value}`} className="mt-1 inline-block py-1 text-[0.9rem] text-ivory/80 underline-offset-4 hover:underline">
+            {value}
+          </a>
+        ) : (
+          <p className="mt-1 text-[0.9rem] text-ivory/80">{value}</p>
+        )}
       </div>
     </div>
   );

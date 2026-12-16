@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
@@ -164,11 +165,12 @@ export function ProjectsBoard({ projects }: { projects: BoardProject[] }) {
               >
                 <Link href={`/dashboard/websites/${project.id}`} className="relative block aspect-[16/10] overflow-hidden bg-cream">
                   {project.previewUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Image
                       src={project.previewUrl}
                       alt=""
-                      className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      className="object-cover transition duration-700 group-hover:scale-[1.03]"
                     />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_30%_20%,#f4e6c8,#e7d3ad_45%,#cbb18a)] font-display text-[2.4rem] text-white/90">

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cacheLife, cacheTag } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import {
   DEFAULT_PACKAGES,
@@ -46,6 +47,9 @@ export function rowToPackage(row: any): Package {
 
 /** Every package, including inactive/archived ones. Falls back to defaults without Supabase. */
 export async function listPackages(): Promise<Package[]> {
+  "use cache";
+  cacheTag("packages");
+  cacheLife({ stale: 300, revalidate: 60, expire: 3600 });
   try {
     const admin = createSupabaseAdminClient();
     const { data, error } = await admin
@@ -73,6 +77,9 @@ export async function getPackageBySlug(slug: string): Promise<Package | null> {
 }
 
 export async function getPlatformSettings(): Promise<PlatformSettings> {
+  "use cache";
+  cacheTag("platform");
+  cacheLife({ stale: 300, revalidate: 60, expire: 3600 });
   try {
     const admin = createSupabaseAdminClient();
     const { data, error } = await admin.from("platform_settings").select("value").eq("key", SETTINGS_KEY).maybeSingle();

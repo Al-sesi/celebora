@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { SmartImage } from "@/components/ui/SmartImage";
@@ -209,10 +210,9 @@ export function DesignTab({
 
       <Panel title="Background image" description="An optional full-page backdrop behind your sections.">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="h-28 w-full overflow-hidden rounded-2xl bg-cream sm:w-44">
+          <div className="relative h-28 w-full overflow-hidden rounded-2xl bg-cream sm:w-44">
             {bgUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={bgUrl} alt="" className="h-full w-full object-cover" />
+              <Image src={bgUrl} alt="" fill sizes="(max-width: 640px) 100vw, 176px" className="object-cover" />
             ) : (
               <span className="grid h-full w-full place-items-center text-muted">
                 <Icon name="image" size={22} />

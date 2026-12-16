@@ -59,7 +59,11 @@ export type HeroKey =
   | "meridian"
   | "heirloom"
   | "monarch"
-  | "verve";
+  | "verve"
+  | "soleil"
+  | "zuri"
+  | "nocturne"
+  | "celeste";
 
 export type TemplateDef = {
   slug: string;
@@ -77,6 +81,8 @@ export type TemplateDef = {
   hero: HeroKey;
   demoCategory: OccasionCategorySlug;
   demoOccasionSlug: string;
+  /** When set, only these paid plans may use the design (e.g. ["luxury"]). */
+  packages?: string[];
 };
 
 export const TEMPLATES: TemplateDef[] = [
@@ -439,6 +445,152 @@ export const TEMPLATES: TemplateDef[] = [
     hero: "verve",
     demoCategory: "birthdays",
     demoOccasionSlug: "sweet-sixteen",
+  },
+  {
+    slug: "soleil",
+    name: "Soleil",
+    style: "Golden Hour",
+    occasionLabel: "Weddings · Birthdays · Family",
+    categories: ["weddings", "birthdays", "family", "other"],
+    description:
+      "Sun-warmed amber and cream with a slow-turning sunburst, arched photography and editorial type for celebrations that glow.",
+    features: [
+      "Sunburst golden-hour cover",
+      "Arched photo frame",
+      "Warm amber & cream palette",
+      "Story, schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "a golden hour celebration website preview, warm amber sunburst rays and cream editorial typography",
+      "portrait_16_9",
+    ),
+    accent: "#d98e32",
+    colors: {
+      background: "#fdf4e7",
+      surface: "#fffaf2",
+      ink: "#3a2a18",
+      muted: "#8a6f4d",
+      accent: "#d98e32",
+      accentSoft: "#f2c66d",
+      onAccent: "#2a1c08",
+      line: "#f0dcc0",
+    },
+    fontPair: "editorial",
+    hero: "soleil",
+    demoCategory: "weddings",
+    demoOccasionSlug: "engagement",
+  },
+  {
+    slug: "zuri",
+    name: "Zuri",
+    style: "Bold Contemporary",
+    occasionLabel: "Birthdays · Celebrations",
+    categories: ["birthdays", "family", "other", "weddings"],
+    description:
+      "Confident magenta and tangerine, oversized type, floating sticker shapes and a playful photo stack for loud, joyful celebrations.",
+    features: [
+      "Oversized bold type cover",
+      "Floating sticker & confetti accents",
+      "Magenta & tangerine palette",
+      "Party programme timeline",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "a bold contemporary celebration website preview, magenta and tangerine colour blocks with oversized playful typography",
+      "portrait_16_9",
+    ),
+    accent: "#b83280",
+    colors: {
+      background: "#faf5f2",
+      surface: "#ffffff",
+      ink: "#241a2e",
+      muted: "#6f6478",
+      accent: "#b83280",
+      accentSoft: "#f2994a",
+      onAccent: "#ffffff",
+      line: "#e9dfe6",
+    },
+    fontPair: "moderne",
+    hero: "zuri",
+    demoCategory: "birthdays",
+    demoOccasionSlug: "30th-birthday",
+  },
+  {
+    slug: "nocturne",
+    name: "Nocturne",
+    style: "Cinematic Noir",
+    occasionLabel: "Weddings · Anniversaries",
+    categories: ["weddings", "other", "family"],
+    description:
+      "A cinematic, after-dark experience — slow-drifting photography, champagne-gold shimmer, floating light and oversized serif type for a truly luxurious celebration.",
+    features: [
+      "Cinematic drifting cover",
+      "Champagne gold shimmer",
+      "Floating light particles",
+      "Oversized serif typography",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a cinematic noir luxury wedding website preview, dark charcoal with champagne gold shimmer and dramatic serif typography",
+      "portrait_16_9",
+    ),
+    accent: "#d4af6a",
+    colors: {
+      background: "#0d0d11",
+      surface: "#16161c",
+      ink: "#f3ece0",
+      muted: "#a89f8e",
+      accent: "#d4af6a",
+      accentSoft: "#2a2620",
+      onAccent: "#0d0d11",
+      line: "#2c2a26",
+    },
+    fontPair: "royale",
+    hero: "nocturne",
+    demoCategory: "weddings",
+    demoOccasionSlug: "white-wedding",
+    packages: ["luxury"],
+  },
+  {
+    slug: "celeste",
+    name: "Celeste",
+    style: "Celestial Luxury",
+    occasionLabel: "Weddings · Engagements",
+    categories: ["weddings", "family", "other"],
+    description:
+      "A midnight sky of twinkling stars, a crescent-arched portrait and graceful script — a dreamlike celebration written in the stars.",
+    features: [
+      "Twinkling starfield cover",
+      "Crescent-arched portrait",
+      "Starlight gold & midnight palette",
+      "Graceful script typography",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "a celestial luxury wedding website preview, midnight navy starfield with gold crescent arch and elegant script typography",
+      "portrait_16_9",
+    ),
+    accent: "#e8c877",
+    colors: {
+      background: "#0b1220",
+      surface: "#121c30",
+      ink: "#eef2fb",
+      muted: "#9aa7c2",
+      accent: "#e8c877",
+      accentSoft: "#3a4a72",
+      onAccent: "#0b1220",
+      line: "#24304a",
+    },
+    fontPair: "romantique",
+    hero: "celeste",
+    demoCategory: "weddings",
+    demoOccasionSlug: "engagement",
+    packages: ["luxury"],
   },
 ];
 

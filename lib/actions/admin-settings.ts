@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { auditAs, requireAdmin } from "@/lib/admin";
 import { readPlatformSettings } from "@/lib/platform";
 import { getPlatformSettings, savePlatformSettings } from "@/lib/packages-server";
@@ -23,5 +24,6 @@ export async function updatePlatformSettings(input: unknown): Promise<AdminActio
   const saved = await savePlatformSettings(next);
   if (!saved.ok) return { ok: false, error: saved.error ?? "Platform settings could not be saved." };
   await auditAs(session, "settings.updated", "platform_settings", "platform", { changed });
+  updateTag("platform");
   return { ok: true };
 }

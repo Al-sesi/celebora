@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { auditAs, requireAdmin } from "@/lib/admin";
 import { isOccasionCategorySlug } from "@/lib/occasions";
 import { isUuid } from "@/lib/projects-server";
@@ -118,6 +119,7 @@ export async function saveTemplate(input: TemplateSaveInput): Promise<TemplateSa
       check("sort_order", existing.sort_order, sortOrder);
 
       await auditAs(session, "template.updated", "template", String(existing.id), { slug, changed });
+      updateTag("templates");
       return { ok: true, id: String(existing.id) };
     }
 
@@ -134,6 +136,7 @@ export async function saveTemplate(input: TemplateSaveInput): Promise<TemplateSa
       featured,
       package_slugs: packageSlugs,
     });
+    updateTag("templates");
     return { ok: true, id: String(inserted.id) };
   } catch {
     return { ok: false, error: "The template could not be saved right now." };
