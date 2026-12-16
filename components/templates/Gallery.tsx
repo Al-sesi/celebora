@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { localImageSrcSet } from "@/components/ui/SmartImage";
 import type { AlbumWithMedia, MediaWithUrls } from "@/lib/types";
 
 type Props = {
@@ -24,18 +25,37 @@ function aspectOf(media: MediaWithUrls): string {
 
 function ThumbImage({ src, alt }: { src: string; alt: string }) {
   const [loaded, setLoaded] = useState(false);
+  const local = localImageSrcSet(src);
+  const state = `object-cover transition duration-700 ${loaded ? "scale-100 opacity-100" : "scale-105 opacity-0"}`;
   return (
     <>
       {!loaded && <span className="img-skeleton absolute inset-0" aria-hidden="true" />}
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-        onLoad={() => setLoaded(true)}
-        onError={() => setLoaded(true)}
-        className={`object-cover transition duration-700 ${loaded ? "scale-100 opacity-100" : "scale-105 opacity-0"}`}
-      />
+      {local ? (
+        <picture>
+          <source type="image/avif" srcSet={local.srcSet} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
+          <img
+            src={src}
+            alt={alt}
+            width={local.w}
+            height={local.h}
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setLoaded(true)}
+            onError={() => setLoaded(true)}
+            className={`absolute inset-0 h-full w-full ${state}`}
+          />
+        </picture>
+      ) : (
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
+          className={state}
+        />
+      )}
     </>
   );
 }
@@ -118,6 +138,7 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
   if (items.length === 0 && albums.length === 0) return null;
 
   const total = albums.reduce((sum, album) => sum + album.media.length, 0);
+  const lightboxLocal = lightboxItem ? localImageSrcSet(lightboxItem.url || lightboxItem.thumbUrl) : null;
   const lightboxAlbum = lightboxItem
     ? albums.find((album) => album.id === lightboxItem.album_id) ?? null
     : null;
@@ -302,14 +323,26 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
               </button>
             )}
             {lightboxItem.kind === "image" ? (
-              <Image
-                key={lightboxItem.id}
-                src={lightboxItem.url || lightboxItem.thumbUrl}
-                alt={lightboxItem.caption || "Celebration photograph"}
-                fill
-                sizes="100vw"
-                className="object-contain"
-              />
+              lightboxLocal ? (
+                <picture>
+                  <source type="image/avif" srcSet={lightboxLocal.srcSet} sizes="100vw" />
+                  <img
+                    key={lightboxItem.id}
+                    src={lightboxItem.url || lightboxItem.thumbUrl}
+                    alt={lightboxItem.caption || "Celebration photograph"}
+                    className="absolute inset-0 h-full w-full object-contain"
+                  />
+                </picture>
+              ) : (
+                <Image
+                  key={lightboxItem.id}
+                  src={lightboxItem.url || lightboxItem.thumbUrl}
+                  alt={lightboxItem.caption || "Celebration photograph"}
+                  fill
+                  sizes="100vw"
+                  className="object-contain"
+                />
+              )
             ) : (
               <video
                 key={lightboxItem.id}

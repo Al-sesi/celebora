@@ -11,7 +11,17 @@ import { createProjectDraft } from "@/lib/actions/projects";
 import type { TemplateDef } from "@/lib/templates";
 import type { OccasionCategorySlug } from "@/lib/types";
 
-export function CreateFlow({ templates, allowedSlugs }: { templates: TemplateDef[]; allowedSlugs: string[] }) {
+export function CreateFlow({
+  templates,
+  allowedSlugs,
+  requiredLabels,
+  unlockHref,
+}: {
+  templates: TemplateDef[];
+  allowedSlugs: string[];
+  requiredLabels: Record<string, string>;
+  unlockHref: string;
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const planParam = params.get("plan");
@@ -281,7 +291,7 @@ export function CreateFlow({ templates, allowedSlugs }: { templates: TemplateDef
                       {locked ? (
                         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-ink/90 px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ivory">
                           <Icon name="lock" size={11} />
-                          Higher package
+                          {requiredLabels[template.slug] ?? "Higher package"}
                         </span>
                       ) : selected ? (
                         <span className="absolute right-3 top-3 rounded-full bg-ink px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ivory">
@@ -316,11 +326,11 @@ export function CreateFlow({ templates, allowedSlugs }: { templates: TemplateDef
                         </Link>
                         {locked ? (
                           <Link
-                            href="/dashboard/billing"
+                            href={unlockHref}
                             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-[0.82rem] font-medium text-ivory transition hover:bg-charcoal"
                           >
                             <Icon name="lock" size={13} />
-                            Unlock with a package
+                            Unlock templates
                           </Link>
                         ) : (
                           <button

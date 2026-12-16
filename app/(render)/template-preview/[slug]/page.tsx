@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { TemplateSite } from "@/components/templates/TemplateSite";
 import { Icon } from "@/components/ui/Icon";
 import { buildDemoSite } from "@/lib/demo";
+import { getTemplateLock } from "@/lib/entitlements";
 import { catalogTemplateDef, getCatalog } from "@/lib/template-catalog";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -35,9 +36,10 @@ async function TemplatePreview({ params }: { params: Promise<{ slug: string }> }
 
   const def = catalogTemplateDef(found);
   const data = buildDemoSite(found.baseSlug || found.slug);
+  const lock = await getTemplateLock(def.slug, `/template-preview/${def.slug}`);
 
   return (
-    <div className="relative">
+    <div className="relative pb-24">
       <TemplateSite data={data} templateSlug={def.slug} template={def} />
 
       <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
@@ -45,6 +47,7 @@ async function TemplatePreview({ params }: { params: Promise<{ slug: string }> }
           <span className="hidden text-[0.8rem] sm:inline">
             <span className="font-medium">{def.name}</span>
             <span className="text-ivory/60"> · {def.style}</span>
+            {lock.locked ? <span className="text-ivory/60"> · {lock.requiredPackages.join(" or ")}</span> : null}
           </span>
           <Link
             href="/templates"
@@ -53,13 +56,23 @@ async function TemplatePreview({ params }: { params: Promise<{ slug: string }> }
             <Icon name="arrow-left" size={14} />
             Templates
           </Link>
-          <Link
-            href={`/create?template=${def.slug}&occasion=${def.demoCategory}`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(100deg,#e3cb92,#c3a05b_45%,#9d7a38)] px-4 py-2 text-[0.8rem] font-semibold text-ink transition hover:brightness-[1.05]"
-          >
-            Use this template
-            <Icon name="arrow-right" size={14} />
-          </Link>
+          {lock.locked ? (
+            <Link
+              href={lock.unlockHref}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(100deg,#e3cb92,#c3a05b_45%,#9d7a38)] px-4 py-2 text-[0.8rem] font-semibold text-ink transition hover:brightness-[1.05]"
+            >
+              <Icon name="lock" size={14} />
+              Unlock templates
+            </Link>
+          ) : (
+            <Link
+              href={`/create?template=${def.slug}&occasion=${def.demoCategory}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(100deg,#e3cb92,#c3a05b_45%,#9d7a38)] px-4 py-2 text-[0.8rem] font-semibold text-ink transition hover:brightness-[1.05]"
+            >
+              Use this template
+              <Icon name="arrow-right" size={14} />
+            </Link>
+          )}
         </div>
       </div>
     </div>

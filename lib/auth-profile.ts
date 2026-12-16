@@ -2,6 +2,7 @@ import "server-only";
 
 import type { User } from "@supabase/supabase-js";
 import { buildProfileSyncPatch, extractOAuthProfile } from "@/lib/auth-utils";
+import { sendEmail } from "@/lib/email";
 import { isSupabaseAdminConfigured } from "@/lib/supabase/env";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -69,5 +70,37 @@ export async function syncProfileAfterAuth(user: User): Promise<void> {
     }
   } catch {
     // Profile sync is best-effort and never blocks sign-in.
+  }
+}
+
+/**
+ * Provider sign-ups (Google) never run the registration action, so the welcome
+ * email is sent from the callback — once per address, and only when no welcome
+ * has ever been delivered to it.
+ */
+export async function sendProviderWelcome(user: User): Promise<void> {
+  try {
+    const info = extractOAuthProfile(user);
+    if (!info.provider || info.provider === "email") return;
+    const email = (info.email ?? "").trim().toLowerCase();
+    if (!email || !isSupabaseAdminConfigured()) return;
+
+    const admin = createSupabaseAdminClient();
+    const { data } = await admin
+      .from("email_log")
+      .select("id")
+      .eq("to_email", email)
+      .eq("template", "welcome")
+      .eq("status", "sent")
+      .limit(1);
+    if (data && data.length > 0) return;
+
+    await sendEmail({
+      to: email,
+      template: "welcome",
+      data: { name: info.fullName ?? email.split("@")[0] },
+    });
+  } catch {
+    // Welcome mail is best-effort and never blocks sign-in.
   }
 }

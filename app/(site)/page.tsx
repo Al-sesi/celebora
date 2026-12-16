@@ -31,15 +31,15 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <Hero />
-      <Occasions />
-      <Templates />
-      <HowItWorks />
-      <Benefits />
-      <Previews />
-      <Pricing />
-      <Craft />
-      <Faq />
-      <CtaBand />
+      <div className="cv-section"><Occasions /></div>
+      <div className="cv-section"><Templates /></div>
+      <div className="cv-section"><HowItWorks /></div>
+      <div className="cv-section"><Benefits /></div>
+      <div className="cv-section"><Previews /></div>
+      <div className="cv-section"><Pricing /></div>
+      <div className="cv-section"><Craft /></div>
+      <div className="cv-section"><Faq /></div>
+      <div className="cv-section"><CtaBand /></div>
     </>
   );
 }

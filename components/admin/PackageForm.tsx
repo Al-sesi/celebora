@@ -189,7 +189,7 @@ export function PackageForm({ initial }: { initial: PackageFormValues }) {
               value={featuresText}
               onChange={(e) => setFeaturesText(e.target.value)}
               className={`${INPUT_CLASS} min-h-[130px]`}
-              placeholder={"Everything in Classic\nAll 12 standard templates\nGuest photo uploads"}
+              placeholder={"Everything in Classic\nEvery classic and premium design\nGuest photo uploads"}
             />
           </label>
           <label className="flex flex-col gap-1.5">

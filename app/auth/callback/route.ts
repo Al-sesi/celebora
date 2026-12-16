@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/supabase/env";
 import { safeNextPath } from "@/lib/auth-utils";
-import { syncProfileAfterAuth } from "@/lib/auth-profile";
+import { sendProviderWelcome, syncProfileAfterAuth } from "@/lib/auth-profile";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -60,7 +60,10 @@ export async function GET(request: NextRequest) {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (user) await syncProfileAfterAuth(user);
+      if (user) {
+        await syncProfileAfterAuth(user);
+        await sendProviderWelcome(user);
+      }
     } catch {
       // Profile sync is best-effort; a provider hiccup must not block sign-in.
     }

@@ -14,7 +14,7 @@ export function TemplateGrid({
   columns?: 2 | 3;
 }) {
   const gridClass =
-    columns === 3 ? "md:grid-cols-2 xl:grid-cols-3" : "md:grid-cols-2";
+    columns === 3 ? "md:grid-cols-2 lg:grid-cols-3" : "md:grid-cols-2";
 
   return (
     <div className={`grid gap-6 lg:gap-8 ${gridClass}`}>

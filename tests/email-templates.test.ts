@@ -67,4 +67,20 @@ describe("email templates", () => {
   it("escapeHtml covers quotes and ampersands", () => {
     expect(escapeHtml(`a&b"c'd<e>`)).toBe("a&amp;b&quot;c&#39;d&lt;e&gt;");
   });
+
+  it("signs the welcome email from the CEO", () => {
+    const mail = buildEmail("welcome", DATA.welcome);
+    expect(mail.html).toContain("Thanks for choosing Celebora,");
+    expect(mail.html).toContain("Abdulmajeed Sesi Adam");
+    expect(mail.html).toContain("CEO, Celebora");
+    expect(mail.text).toContain("Thanks for choosing Celebora,");
+    expect(mail.text).toContain("Abdulmajeed Sesi Adam");
+    expect(mail.text).toContain("CEO, Celebora");
+  });
+
+  it("keeps the signature off every other template", () => {
+    for (const key of KEYS.filter((k) => k !== "welcome")) {
+      expect(buildEmail(key, DATA[key]).html).not.toContain("Abdulmajeed Sesi Adam");
+    }
+  });
 });

@@ -94,7 +94,7 @@ export async function createProjectDraft(input: {
   if (!template) return { ok: false, error: "Please choose a template." };
   const entitlements = await getEntitlementsForUser(user.id);
   if (!canUseTemplate(entitlements, catalog, template.slug)) {
-    return { ok: false, error: "That design is not included in your current package. Choose another design or upgrade your package." };
+    return { ok: false, error: "That design is locked. Unlock templates with a higher package to use it." };
   }
 
   const customOccasion = String(input.customOccasion ?? "").trim().slice(0, 60);
@@ -245,7 +245,7 @@ export async function saveProject(input: {
       if (template) {
         const entitlements = await getEntitlementsForUser(user.id);
         if (!canUseTemplate(entitlements, catalog, template.slug)) {
-          return { ok: false, error: "That design is not included in your current package. Choose another design or upgrade your package." };
+          return { ok: false, error: "That design is locked. Unlock templates with a higher package to use it." };
         }
         patch.template_slug = template.slug;
       }

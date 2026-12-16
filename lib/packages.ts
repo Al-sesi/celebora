@@ -80,7 +80,7 @@ export const DEFAULT_PACKAGES: Package[] = [
     cta_label: "Create Your Website",
     features: [
       "Everything in Classic",
-      "All 12 standard templates",
+      "Every classic and premium design",
       "Up to 8 events in the schedule",
       "Guest photo and video uploads with moderation",
       "Galleries up to 300 photos and 15 videos",
@@ -112,7 +112,7 @@ export const DEFAULT_PACKAGES: Package[] = [
     cta_label: "Create Your Website",
     features: [
       "Everything in Premium",
-      "All 14 templates, including exclusive cinematic designs",
+      "Every design, including the luxury collection",
       "Custom domain support",
       "Galleries up to 2,000 photos and 100 videos",
       "Up to 30 events in the schedule",

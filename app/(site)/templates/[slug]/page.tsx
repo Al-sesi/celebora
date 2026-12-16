@@ -8,6 +8,8 @@ import { Icon } from "@/components/ui/Icon";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { BrowserFrame } from "@/components/ui/BrowserFrame";
 import { TemplateGrid } from "@/components/site/TemplateGrid";
+import { getTemplateLock, requiredPackageNames } from "@/lib/entitlements";
+import { listPackages } from "@/lib/packages-server";
 import { getCatalog, resolvePublicTemplate, toTemplateCard } from "@/lib/template-catalog";
 
 export async function generateMetadata({
@@ -40,6 +42,8 @@ async function TemplateDetail({ params }: { params: Promise<{ slug: string }> })
 
   const related = all.filter((item) => item.slug !== template.slug).slice(0, 2).map(toTemplateCard);
   const included = template.features.slice(0, 6);
+  const requiredNames =
+    template.packageSlugs.length > 0 ? requiredPackageNames(template.packageSlugs, await listPackages()) : [];
 
   return (
     <>
@@ -74,28 +78,20 @@ async function TemplateDetail({ params }: { params: Promise<{ slug: string }> })
                 {template.description}
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Button
-                  href={`/create?template=${template.slug}`}
-                  variant="gold"
-                  size="lg"
-                >
-                  Use this template
-                  <Icon
-                    name="arrow-right"
-                    size={18}
-                    className="transition-transform duration-300 group-hover:translate-x-1"
-                  />
-                </Button>
-                <Button href="/templates" variant="outline" size="lg">
-                  Preview another
-                </Button>
-              </div>
+              <Suspense fallback={<TemplateActionsFallback />}>
+                <TemplateActions slug={template.slug} />
+              </Suspense>
 
               <p className="mt-5 flex items-center gap-2 text-[0.8rem] text-muted">
                 <Icon name="sparkle" size={14} className="text-gold-deep" />
                 Perfect for {template.occasionLabel}
               </p>
+              {requiredNames.length > 0 ? (
+                <p className="mt-2 flex items-center gap-2 text-[0.8rem] text-muted">
+                  <Icon name="lock" size={14} className="text-gold-deep" />
+                  Included with {requiredNames.join(" or ")}
+                </p>
+              ) : null}
             </div>
 
             {/* Device composition */}
@@ -184,5 +180,41 @@ async function TemplateDetail({ params }: { params: Promise<{ slug: string }> })
         </section>
       ) : null}
     </>
+  );
+}
+
+async function TemplateActions({ slug }: { slug: string }) {
+  const lock = await getTemplateLock(slug, `/templates/${slug}`);
+  return (
+    <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+      {lock.locked ? (
+        <Button href={lock.unlockHref} variant="gold" size="lg">
+          <Icon name="lock" size={17} />
+          Unlock templates
+        </Button>
+      ) : (
+        <Button href={`/create?template=${slug}`} variant="gold" size="lg">
+          Use this template
+          <Icon
+            name="arrow-right"
+            size={18}
+            className="transition-transform duration-300 group-hover:translate-x-1"
+          />
+        </Button>
+      )}
+      <Button href={`/template-preview/${slug}`} variant="outline" size="lg">
+        <Icon name="eye" size={17} />
+        Live preview
+      </Button>
+    </div>
+  );
+}
+
+function TemplateActionsFallback() {
+  return (
+    <div aria-hidden className="mt-8 flex flex-col gap-3 sm:flex-row">
+      <span className="h-[3.45rem] w-full animate-pulse rounded-full bg-cream sm:w-56" />
+      <span className="h-[3.45rem] w-full animate-pulse rounded-full bg-cream sm:w-44" />
+    </div>
   );
 }

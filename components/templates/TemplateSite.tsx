@@ -4,7 +4,7 @@ import { getSiteUrl } from "@/lib/supabase/env";
 import { getTemplate, type TemplateDef } from "@/lib/templates";
 import type { SiteRenderData } from "@/lib/types";
 import { Hero } from "./Heroes";
-import { SectionBody } from "./Sections";
+import { SectionBody, sectionHasContent } from "./Sections";
 import { TemplateRoot } from "./TemplateRoot";
 import { monogramOf, templateStyle } from "./utils";
 
@@ -39,14 +39,14 @@ function SiteFooter({ data, slug }: { data: SiteRenderData; slug?: string }) {
       {data.isPastEvent && c.thankYouMessage.trim() && (
         <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-[var(--t-muted)]">{c.thankYouMessage.trim()}</p>
       )}
-      <p className="mt-6 text-[10px] uppercase tracking-[0.26em] text-[var(--t-muted)]">
-        {data.mode === "live" && slug ? (
-          <a href={`/w/${slug}`} className="transition hover:text-[var(--t-accent)]">
-            Created with Celebora
-          </a>
-        ) : (
-          "Created with Celebora"
-        )}
+      <p className="mt-7 text-base font-extrabold uppercase tracking-[0.26em] text-[var(--t-ink)] sm:text-lg">
+        Made with{" "}
+        <a
+          href={getSiteUrl()}
+          className="underline decoration-[var(--t-accent)] decoration-2 underline-offset-4 transition hover:text-[var(--t-accent)]"
+        >
+          Celebora
+        </a>
       </p>
       {data.mode === "live" && slug && (
         <p className="mt-2 text-[10px] uppercase tracking-[0.26em] text-[var(--t-muted)]">
@@ -110,7 +110,7 @@ export function TemplateSite({
   animate?: boolean;
 }) {
   const template = templateOverride ?? getTemplate(templateSlug);
-  const sections = sectionsFor(data);
+  const sections = sectionsFor(data).filter((section) => sectionHasContent(section, data));
   const memories = data.isPastEvent;
   const ornate = ORNATE_HEROES.has(template.hero);
 

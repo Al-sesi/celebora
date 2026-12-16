@@ -76,7 +76,7 @@ function layout(
   heading: string,
   body: string,
   cta?: { href: string; label: string },
-  opts?: { eyebrow?: string; preheader?: string },
+  opts?: { eyebrow?: string; preheader?: string; signOff?: string },
 ): string {
   const safeBrand = escapeHtml(brand);
   const eyebrow = escapeHtml(opts?.eyebrow ?? "Notification");
@@ -100,6 +100,7 @@ function layout(
 <h1 style="margin:0 0 16px;font-size:26px;line-height:1.25;font-weight:700;font-family:${SERIF};color:${INK}">${escapeHtml(heading)}</h1>
 <div style="font-size:15px;line-height:1.7;color:${BODY}">${body}</div>
 ${button}
+${opts?.signOff ?? ""}
 </td></tr>
 <tr><td style="padding:24px 36px 30px;border-top:1px solid ${LINE}">
 <p style="margin:0 0 6px;font-size:12px;line-height:1.6;color:${MUTED}">${safeBrand} &mdash; your special moments deserve a beautiful place.</p>
@@ -111,6 +112,13 @@ ${button}
 
 function p(text: string): string {
   return `<p style="margin:0 0 14px">${text}</p>`;
+}
+
+function signOff(brand: string): string {
+  const safeBrand = escapeHtml(brand);
+  return `<p style="margin:26px 0 0;font-size:15px;line-height:1.7;color:${BODY}">Thanks for choosing ${safeBrand},</p>
+<p style="margin:12px 0 0;font-family:${SERIF};font-size:17px;line-height:1.4;color:${INK}">Abdulmajeed Sesi Adam</p>
+<p style="margin:2px 0 0;font-size:13px;line-height:1.6;color:${MUTED}">CEO, ${safeBrand}</p>`;
 }
 
 function siteUrl(): string {
@@ -135,7 +143,7 @@ export function buildEmail(
   switch (key) {
     case "welcome": {
       const heading = `Welcome to ${brand}`;
-      const text = `Hi ${name}, your account is ready. 1. Create your celebration website. 2. Choose a package when you are ready to publish. 3. Share one link with everyone you love.`;
+      const text = `Hi ${name}, your account is ready. 1. Create your celebration website. 2. Choose a package when you are ready to publish. 3. Share one link with everyone you love.\n\nThanks for choosing ${brand},\nAbdulmajeed Sesi Adam\nCEO, ${brand}`;
       return {
         subject: `Welcome to ${brand}`,
         text,
@@ -150,7 +158,7 @@ export function buildEmail(
               `Share one link with everyone you love, and watch the RSVPs arrive.`,
             ]),
           { href: `${base}/dashboard`, label: "Open your dashboard" },
-          { eyebrow: "Welcome", preheader: `Your ${brand} account is ready.` },
+          { eyebrow: "Welcome", preheader: `Your ${brand} account is ready.`, signOff: signOff(brand) },
         ),
       };
     }

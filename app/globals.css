@@ -454,6 +454,25 @@
     transform: scaleX(1);
   }
 }
+@keyframes t-aurora {
+  0%,
+  100% {
+    transform: translate3d(-4%, 0, 0) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(5%, -3%, 0) scale(1.12);
+    opacity: 1;
+  }
+}
+@keyframes t-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 
 .tsite .t-kenburns {
   animation: t-kenburns 26s ease-in-out infinite alternate;
@@ -533,6 +552,13 @@
 }
 .tsite .t-rays {
   animation: t-spin 90s linear infinite;
+}
+.tsite .t-aurora {
+  animation: t-aurora 16s ease-in-out infinite;
+}
+.tsite .t-stroke {
+  stroke-dasharray: 1;
+  animation: t-stroke 2.6s var(--ease-lux) both;
 }
 .tsite .t-cue {
   animation: t-cue 2.2s ease-in-out infinite;
@@ -620,4 +646,10 @@
 .no-spinner {
   -moz-appearance: textfield;
   appearance: textfield;
+}
+
+/* Defer rendering and image loading for sections below the fold */
+.cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
 }

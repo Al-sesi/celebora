@@ -1,5 +1,6 @@
 import { celebrationImage } from "@/lib/site";
 import { getOccasionCategory } from "@/lib/occasions";
+import type { BuiltinSectionId } from "@/lib/sections";
 import type { ColorSettings, OccasionCategorySlug, SiteSettings } from "@/lib/types";
 
 export const FONT_STACKS = {
@@ -63,7 +64,22 @@ export type HeroKey =
   | "soleil"
   | "zuri"
   | "nocturne"
-  | "celeste";
+  | "celeste"
+  | "marigold"
+  | "harbour"
+  | "sankofa"
+  | "paperbark"
+  | "gazette"
+  | "palais"
+  | "terra"
+  | "soiree"
+  | "hanami"
+  | "marble"
+  | "aurora"
+  | "sovereign"
+  | "seraphina"
+  | "elysian"
+  | "mirage";
 
 export type TemplateDef = {
   slug: string;
@@ -337,6 +353,7 @@ export const TEMPLATES: TemplateDef[] = [
     hero: "meridian",
     demoCategory: "corporate",
     demoOccasionSlug: "conference",
+    packages: ["premium", "luxury"],
   },
   {
     slug: "heirloom",
@@ -373,6 +390,7 @@ export const TEMPLATES: TemplateDef[] = [
     hero: "heirloom",
     demoCategory: "other",
     demoOccasionSlug: "marriage-anniversary",
+    packages: ["premium", "luxury"],
   },
   {
     slug: "monarch",
@@ -409,6 +427,7 @@ export const TEMPLATES: TemplateDef[] = [
     hero: "monarch",
     demoCategory: "weddings",
     demoOccasionSlug: "white-wedding",
+    packages: ["premium", "luxury"],
   },
   {
     slug: "verve",
@@ -445,6 +464,7 @@ export const TEMPLATES: TemplateDef[] = [
     hero: "verve",
     demoCategory: "birthdays",
     demoOccasionSlug: "sweet-sixteen",
+    packages: ["premium", "luxury"],
   },
   {
     slug: "soleil",
@@ -481,6 +501,7 @@ export const TEMPLATES: TemplateDef[] = [
     hero: "soleil",
     demoCategory: "weddings",
     demoOccasionSlug: "engagement",
+    packages: ["premium", "luxury"],
   },
   {
     slug: "zuri",
@@ -517,6 +538,7 @@ export const TEMPLATES: TemplateDef[] = [
     hero: "zuri",
     demoCategory: "birthdays",
     demoOccasionSlug: "30th-birthday",
+    packages: ["premium", "luxury"],
   },
   {
     slug: "nocturne",
@@ -592,6 +614,562 @@ export const TEMPLATES: TemplateDef[] = [
     demoOccasionSlug: "engagement",
     packages: ["luxury"],
   },
+
+  /* ------------------------------ Classic ------------------------------ */
+  {
+    slug: "marigold",
+    name: "Marigold",
+    style: "Bright & Warm",
+    occasionLabel: "Birthdays · Family",
+    categories: ["birthdays", "family", "other"],
+    description:
+      "Sunlit and welcoming. A marigold arch frames the cover photograph, the type is warm and generous, and every section arrives at a friendly pace.",
+    features: [
+      "Sun-arch cover photograph",
+      "Warm marigold palette",
+      "Party programme timeline",
+      "Countdown timer",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "a bright warm birthday celebration website preview, marigold yellow and cream palette, arched photograph and friendly editorial typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#e0912b",
+    colors: {
+      background: "#fff8e8",
+      surface: "#ffffff",
+      ink: "#2b2114",
+      muted: "#7c6a4f",
+      accent: "#e0912b",
+      accentSoft: "#f6d58a",
+      onAccent: "#2b1c05",
+      line: "#f1dfb9",
+    },
+    fontPair: "editorial",
+    hero: "marigold",
+    demoCategory: "birthdays",
+    demoOccasionSlug: "30th-birthday",
+  },
+  {
+    slug: "harbour",
+    name: "Harbour",
+    style: "Coastal Clean",
+    occasionLabel: "Weddings · Engagements",
+    categories: ["weddings", "other", "family"],
+    description:
+      "Crisp teal and sand, a wide photograph and a tidy date-and-place row. Built for celebrations by the water or anywhere that calls for calm.",
+    features: [
+      "Wide cover with tide panel",
+      "Teal & sand palette",
+      "Date, time and place at a glance",
+      "Schedule with directions",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "a clean coastal wedding website preview, deep teal and sand palette, crisp serif typography and wide photograph on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#1f6f8b",
+    colors: {
+      background: "#f4f7f8",
+      surface: "#ffffff",
+      ink: "#14262f",
+      muted: "#5d7079",
+      accent: "#1f6f8b",
+      accentSoft: "#bfe0ea",
+      onAccent: "#ffffff",
+      line: "#d9e6ea",
+    },
+    fontPair: "lumiere",
+    hero: "harbour",
+    demoCategory: "weddings",
+    demoOccasionSlug: "engagement",
+  },
+  {
+    slug: "sankofa",
+    name: "Sankofa",
+    style: "Heritage Modern",
+    occasionLabel: "Traditional ceremonies · Family",
+    categories: ["weddings", "family", "birthdays", "other"],
+    description:
+      "Emerald and gold with woven stripe bands and a stacked photo column. Honouring heritage without losing the clean layout underneath.",
+    features: [
+      "Woven stripe bands",
+      "Emerald & gold palette",
+      "Stacked photo column",
+      "Story, schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "a modern African heritage celebration website preview, emerald green and gold geometric bands with bold serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#1f6b4a",
+    colors: {
+      background: "#f7f1e3",
+      surface: "#fffaf0",
+      ink: "#1d2a22",
+      muted: "#5f6b5f",
+      accent: "#1f6b4a",
+      accentSoft: "#d9a441",
+      onAccent: "#fffaf0",
+      line: "#e3d7bd",
+    },
+    fontPair: "heritage",
+    hero: "sankofa",
+    demoCategory: "family",
+    demoOccasionSlug: "naming-ceremony",
+  },
+  {
+    slug: "paperbark",
+    name: "Paperbark",
+    style: "Botanical Minimal",
+    occasionLabel: "Weddings · Family",
+    categories: ["weddings", "family", "other"],
+    description:
+      "Sage and cream with a hand-drawn wreath around your monogram and two tall photographs either side. Quiet, soft and unhurried.",
+    features: [
+      "Monogram wreath cover",
+      "Sage & cream palette",
+      "Twin portrait frames",
+      "Story, schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "a soft botanical minimal wedding website preview, sage green and cream palette, delicate wreath ornament and airy typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#6f8f6a",
+    colors: {
+      background: "#f6f7f2",
+      surface: "#ffffff",
+      ink: "#232a22",
+      muted: "#6c7569",
+      accent: "#6f8f6a",
+      accentSoft: "#dfe8d8",
+      onAccent: "#ffffff",
+      line: "#e2e7dc",
+    },
+    fontPair: "romantique",
+    hero: "paperbark",
+    demoCategory: "weddings",
+    demoOccasionSlug: "white-wedding",
+  },
+  {
+    slug: "gazette",
+    name: "Gazette",
+    style: "Editorial Print",
+    occasionLabel: "Graduations · Corporate · Birthdays",
+    categories: ["education", "corporate", "birthdays", "other"],
+    description:
+      "A front page for your celebration: masthead, dateline, headline and a lead photograph. Reads like print, works like a website.",
+    features: [
+      "Newspaper masthead cover",
+      "Dateline with date and place",
+      "In-this-issue section index",
+      "Schedule with directions",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "an editorial newspaper-style celebration website preview, black and white with a red accent, masthead rules and serif headlines on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#b3261e",
+    colors: {
+      background: "#fbfaf7",
+      surface: "#ffffff",
+      ink: "#141414",
+      muted: "#5c5c5c",
+      accent: "#b3261e",
+      accentSoft: "#e8e2d6",
+      onAccent: "#ffffff",
+      line: "#d8d4cc",
+    },
+    fontPair: "classique",
+    hero: "gazette",
+    demoCategory: "education",
+    demoOccasionSlug: "convocation",
+  },
+
+  /* ------------------------------ Premium ------------------------------ */
+  {
+    slug: "palais",
+    name: "Palais",
+    style: "French Classic",
+    occasionLabel: "Weddings · Engagements",
+    categories: ["weddings", "other"],
+    description:
+      "Powder blue and ivory with a gilded double frame, laurel sprigs and high-contrast type. Formal without feeling stiff.",
+    features: [
+      "Gilded double-frame portrait",
+      "Powder blue & ivory palette",
+      "Laurel crest and monogram",
+      "Story, schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a French classic wedding website preview, powder blue and ivory with gold double frames and high-contrast serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#7d93c4",
+    colors: {
+      background: "#f7f4ef",
+      surface: "#ffffff",
+      ink: "#1e2433",
+      muted: "#6b7288",
+      accent: "#7d93c4",
+      accentSoft: "#c9a86a",
+      onAccent: "#ffffff",
+      line: "#e3e0d8",
+    },
+    fontPair: "royale",
+    hero: "palais",
+    demoCategory: "weddings",
+    demoOccasionSlug: "white-wedding",
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "terra",
+    name: "Terra",
+    style: "Mediterranean",
+    occasionLabel: "Weddings · Birthdays · Family",
+    categories: ["weddings", "birthdays", "family", "other"],
+    description:
+      "Terracotta, olive and warm stone with three arched photographs and a low sun behind the headline. Relaxed, sun-baked and generous.",
+    features: [
+      "Triple-arch photo row",
+      "Terracotta & olive palette",
+      "Sun disc behind the headline",
+      "Story, schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "a Mediterranean celebration website preview, terracotta and olive palette with arched photographs and warm serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#b5553a",
+    colors: {
+      background: "#f7efe6",
+      surface: "#fffaf4",
+      ink: "#33221a",
+      muted: "#84695a",
+      accent: "#b5553a",
+      accentSoft: "#7d8b5a",
+      onAccent: "#fff8f0",
+      line: "#ead9c8",
+    },
+    fontPair: "editorial",
+    hero: "terra",
+    demoCategory: "birthdays",
+    demoOccasionSlug: "40th-birthday",
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "soiree",
+    name: "Soirée",
+    style: "Art Deco",
+    occasionLabel: "Birthdays · Corporate · Weddings",
+    categories: ["birthdays", "corporate", "weddings", "other"],
+    description:
+      "Black and gold with a slow-turning sunburst, stepped frames and wide-tracked capitals. Made for evenings that deserve a dress code.",
+    features: [
+      "Art deco sunburst cover",
+      "Stepped gold frame",
+      "Black & gold palette",
+      "Programme and speakers",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "an art deco celebration website preview, black and gold with geometric sunburst, stepped frames and wide-tracked capitals on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#d9b36c",
+    colors: {
+      background: "#121417",
+      surface: "#1a1d22",
+      ink: "#f4efe6",
+      muted: "#a39f96",
+      accent: "#d9b36c",
+      accentSoft: "#2a2f37",
+      onAccent: "#121417",
+      line: "#2e333b",
+    },
+    fontPair: "moderne",
+    hero: "soiree",
+    demoCategory: "corporate",
+    demoOccasionSlug: "business-award-night",
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "hanami",
+    name: "Hanami",
+    style: "Japanese Minimal",
+    occasionLabel: "Weddings · Engagements",
+    categories: ["weddings", "other", "family"],
+    description:
+      "Ink black on washi white, one circular photograph, a vermilion seal with your monogram and a vertical line of type. Nothing spare.",
+    features: [
+      "Circular portrait with ensō ring",
+      "Vermilion monogram seal",
+      "Vertical occasion column",
+      "Story, schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP form",
+    ],
+    image: celebrationImage(
+      "a Japanese minimal wedding website preview, ivory and ink black with a vermilion seal and thin elegant typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#b83a2e",
+    colors: {
+      background: "#faf8f5",
+      surface: "#ffffff",
+      ink: "#1a1a1a",
+      muted: "#6e6b66",
+      accent: "#b83a2e",
+      accentSoft: "#efe7dc",
+      onAccent: "#ffffff",
+      line: "#e6e1d8",
+    },
+    fontPair: "delicat",
+    hero: "hanami",
+    demoCategory: "weddings",
+    demoOccasionSlug: "traditional-wedding",
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "marble",
+    name: "Marble",
+    style: "Modern Corporate",
+    occasionLabel: "Corporate events · Conferences",
+    categories: ["corporate", "education", "other"],
+    description:
+      "Cool stone, champagne bronze and a glass detail card over a wide photograph. Structured enough for a conference, warm enough for a gala.",
+    features: [
+      "Wide cover with glass detail card",
+      "Champagne bronze accents",
+      "Agenda, speakers & sponsors",
+      "Registration form",
+      "Gallery with lightbox",
+      "Countdown timer",
+    ],
+    image: celebrationImage(
+      "a modern corporate event website preview, cool marble white with champagne bronze accents and a structured layout on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#9c7b4f",
+    colors: {
+      background: "#f4f5f7",
+      surface: "#ffffff",
+      ink: "#14171c",
+      muted: "#636b76",
+      accent: "#9c7b4f",
+      accentSoft: "#e6ebf1",
+      onAccent: "#ffffff",
+      line: "#dfe3e9",
+    },
+    fontPair: "contempo",
+    hero: "marble",
+    demoCategory: "corporate",
+    demoOccasionSlug: "company-launch",
+    packages: ["premium", "luxury"],
+  },
+
+  /* ------------------------------ Luxury ------------------------------ */
+  {
+    slug: "aurora",
+    name: "Aurora",
+    style: "Celestial Aurora",
+    occasionLabel: "Weddings · Engagements",
+    categories: ["weddings", "other", "family"],
+    description:
+      "Ribbons of mint and violet light drift across a midnight sky while your names sit in a glass card. The most atmospheric design in the collection.",
+    features: [
+      "Animated aurora light ribbons",
+      "Glass detail card",
+      "Glowing arch portrait with parallax",
+      "Story, schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a celestial aurora luxury wedding website preview, deep midnight teal with glowing mint and violet light ribbons and elegant serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#7fe0c4",
+    colors: {
+      background: "#071018",
+      surface: "#0e1a24",
+      ink: "#eaf4f4",
+      muted: "#94aeb0",
+      accent: "#7fe0c4",
+      accentSoft: "#6a5acd",
+      onAccent: "#06121a",
+      line: "#1b2c38",
+    },
+    fontPair: "romantique",
+    hero: "aurora",
+    demoCategory: "weddings",
+    demoOccasionSlug: "engagement",
+    packages: ["luxury"],
+  },
+  {
+    slug: "sovereign",
+    name: "Sovereign",
+    style: "Regal Emerald",
+    occasionLabel: "Weddings · Anniversaries · Corporate",
+    categories: ["weddings", "other", "corporate"],
+    description:
+      "Deep emerald with gold foil that shimmers as you read, a laurel crest and a tall portrait in a gilded frame. Built for occasions that are formal by design.",
+    features: [
+      "Shimmering gold foil headline",
+      "Laurel crest and monogram",
+      "Gilded portrait frame",
+      "Countdown & schedule",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a regal emerald and gold luxury celebration website preview, gold foil crest, ornate frame and dramatic serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#d4b26a",
+    colors: {
+      background: "#08150f",
+      surface: "#0f2119",
+      ink: "#f1ead9",
+      muted: "#9db0a3",
+      accent: "#d4b26a",
+      accentSoft: "#1c3a2c",
+      onAccent: "#0b1712",
+      line: "#1d3328",
+    },
+    fontPair: "royale",
+    hero: "sovereign",
+    demoCategory: "corporate",
+    demoOccasionSlug: "corporate-anniversary",
+    packages: ["luxury"],
+  },
+  {
+    slug: "seraphina",
+    name: "Seraphina",
+    style: "Pearl & Blush",
+    occasionLabel: "Weddings · Engagements",
+    categories: ["weddings", "family", "other"],
+    description:
+      "A pearl glow, blush gradients and floating orbs around an arched portrait. Soft, romantic and slow — for the tenderest celebrations.",
+    features: [
+      "Floating pearl orbs",
+      "Arched portrait with halo ring",
+      "Blush & pearl palette",
+      "Story, schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a pearl and blush luxury wedding website preview, soft rose gradient with floating pearls, arched portrait and graceful script on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#c98a94",
+    colors: {
+      background: "#fdf6f4",
+      surface: "#ffffff",
+      ink: "#3a2428",
+      muted: "#8c6d72",
+      accent: "#c98a94",
+      accentSoft: "#f3d9d6",
+      onAccent: "#ffffff",
+      line: "#f2dedb",
+    },
+    fontPair: "romantique",
+    hero: "seraphina",
+    demoCategory: "weddings",
+    demoOccasionSlug: "engagement",
+    packages: ["luxury"],
+  },
+  {
+    slug: "elysian",
+    name: "Elysian",
+    style: "Luminous Ivory",
+    occasionLabel: "Weddings · Milestones",
+    categories: ["weddings", "birthdays", "other", "family"],
+    description:
+      "Ivory, champagne and light: a sweeping gold underline, a tall rounded portrait and drifting particles. Elegant in daylight rather than after dark.",
+    features: [
+      "Light-sweep headline underline",
+      "Tall rounded portrait with tilt",
+      "Ivory & champagne palette",
+      "Story, schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a luminous ivory luxury wedding website preview, champagne gold light sweep, tall rounded portrait frame and refined serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#b8975f",
+    colors: {
+      background: "#fbf8f2",
+      surface: "#ffffff",
+      ink: "#262019",
+      muted: "#857a68",
+      accent: "#b8975f",
+      accentSoft: "#efe3cc",
+      onAccent: "#ffffff",
+      line: "#ece3d3",
+    },
+    fontPair: "lumiere",
+    hero: "elysian",
+    demoCategory: "birthdays",
+    demoOccasionSlug: "milestone-birthday",
+    packages: ["luxury"],
+  },
+  {
+    slug: "mirage",
+    name: "Mirage",
+    style: "Desert Dusk",
+    occasionLabel: "Weddings · Birthdays · Anniversaries",
+    categories: ["weddings", "birthdays", "other"],
+    description:
+      "A dusk sky that runs from ember to rose, dune silhouettes and a low sun behind an arched portrait. Warm, dramatic and unmistakably evening.",
+    features: [
+      "Dusk gradient with dune silhouettes",
+      "Low sun behind the portrait",
+      "Amber & rose palette",
+      "Countdown & schedule",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a desert dusk luxury celebration website preview, deep amber and rose sunset gradient with dune silhouettes and elegant italic serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#e49a5c",
+    colors: {
+      background: "#1b1210",
+      surface: "#251a16",
+      ink: "#f6ebe0",
+      muted: "#b39c8a",
+      accent: "#e49a5c",
+      accentSoft: "#3a2a22",
+      onAccent: "#1b1210",
+      line: "#33241d",
+    },
+    fontPair: "editorial",
+    hero: "mirage",
+    demoCategory: "weddings",
+    demoOccasionSlug: "traditional-wedding",
+    packages: ["luxury"],
+  },
 ];
 
 export function getTemplate(slug: string | null | undefined): TemplateDef {
@@ -607,14 +1185,54 @@ export function resolveColors(colors: Partial<ColorSettings> | undefined, templa
   return { ...template.colors, ...(colors ?? {}) };
 }
 
-export function defaultSettingsFor(categorySlug: string, templateSlug: string): SiteSettings {
+export type TemplateTier = "classic" | "premium" | "luxury";
+
+/** Classic designs are open to everyone; premium and luxury designs are tied to packages. */
+export function templateTier(template: Pick<TemplateDef, "packages">): TemplateTier {
+  const packages = template.packages ?? [];
+  if (packages.length === 1 && packages[0] === "luxury") return "luxury";
+  return packages.length > 0 ? "premium" : "classic";
+}
+
+const TIER_SECTIONS: Record<TemplateTier, Partial<Record<OccasionCategorySlug, BuiltinSectionId[]>>> = {
+  classic: {},
+  premium: {
+    weddings: ["message"],
+    birthdays: ["dresscode", "gifts"],
+    family: ["dresscode", "gifts"],
+    education: ["message", "speakers"],
+    corporate: ["countdown", "gallery"],
+    other: ["dresscode", "gifts"],
+  },
+  luxury: {
+    weddings: ["intro", "story", "countdown", "events", "venue", "dresscode", "gallery", "rsvp", "gifts", "message"],
+    birthdays: ["intro", "message", "story", "countdown", "events", "venue", "dresscode", "gallery", "rsvp", "gifts"],
+    family: ["intro", "message", "story", "countdown", "events", "venue", "dresscode", "gallery", "rsvp", "gifts"],
+    education: ["intro", "achievements", "story", "countdown", "events", "venue", "speakers", "sponsors", "gallery", "rsvp", "message"],
+    corporate: ["intro", "events", "speakers", "venue", "sponsors", "countdown", "gallery", "rsvp", "message", "dresscode"],
+    other: ["intro", "story", "message", "countdown", "events", "venue", "dresscode", "gallery", "rsvp", "gifts"],
+  },
+};
+
+/** Section order a new project starts with: the occasion's essentials for classic
+ *  designs, those plus tier additions for premium, and the full set for luxury. */
+export function sectionsForTier(categorySlug: string, tier: TemplateTier): string[] {
   const category = getOccasionCategory(categorySlug);
+  if (tier === "luxury") return [...(TIER_SECTIONS.luxury[category.slug] ?? category.defaultSections)];
+  const order = [...category.defaultSections];
+  for (const id of TIER_SECTIONS[tier][category.slug] ?? []) {
+    if (!order.includes(id)) order.push(id);
+  }
+  return order;
+}
+
+export function defaultSettingsFor(categorySlug: string, templateSlug: string): SiteSettings {
   const template = getTemplate(templateSlug);
   return {
     fontPair: template.fontPair,
     colors: { ...template.colors },
     backgroundImage: "",
-    sectionOrder: [...category.defaultSections],
+    sectionOrder: sectionsForTier(categorySlug, templateTier(template)),
     hiddenSections: [],
     sectionTitles: {},
     customSections: [],

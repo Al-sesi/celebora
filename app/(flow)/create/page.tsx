@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { FlowHeader } from "@/components/forms/FlowHeader";
 import { CreateFlow } from "@/components/forms/CreateFlow";
-import { canUseTemplate, getEntitlementsForProfile, getEntitlementsForUser } from "@/lib/entitlements";
+import { canUseTemplate, getEntitlementsForProfile, getEntitlementsForUser, requiredPackageNames } from "@/lib/entitlements";
+import { listPackages } from "@/lib/packages-server";
 import { getAuthUser } from "@/lib/supabase/server";
 import { catalogTemplateDef, getCatalog } from "@/lib/template-catalog";
 import type { TemplateDef } from "@/lib/templates";
@@ -56,5 +57,18 @@ async function CreateFlowLoader() {
   ]);
   const templates: TemplateDef[] = catalog.map(catalogTemplateDef);
   const allowedSlugs = catalog.filter((t) => canUseTemplate(entitlements, catalog, t.slug)).map((t) => t.slug);
-  return <CreateFlow templates={templates} allowedSlugs={allowedSlugs} />;
+  const packages = await listPackages();
+  const requiredLabels = Object.fromEntries(
+    catalog
+      .filter((t) => t.packageSlugs.length > 0)
+      .map((t) => [t.slug, requiredPackageNames(t.packageSlugs, packages).join(" or ")]),
+  );
+  return (
+    <CreateFlow
+      templates={templates}
+      allowedSlugs={allowedSlugs}
+      requiredLabels={requiredLabels}
+      unlockHref={user ? "/dashboard/billing" : "/pricing"}
+    />
+  );
 }

@@ -46,6 +46,7 @@ export function DesignTab({
 }) {
   const template = templates.find((t) => t.slug === templateSlug) ?? getTemplate(templateSlug);
   const hasLocked = templates.some((item) => item.slug !== templateSlug && !allowedSlugs.includes(item.slug));
+  const unlockHref = `/dashboard/billing?next=${encodeURIComponent(`/dashboard/websites/${projectId}`)}`;
   const bgRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -84,24 +85,15 @@ export function DesignTab({
           {templates.map((item) => {
             const active = item.slug === templateSlug;
             const locked = !active && !allowedSlugs.includes(item.slug);
-            return (
-              <button
-                key={item.slug}
-                type="button"
-                onClick={() => {
-                  if (!locked) onTemplateChange(item.slug);
-                }}
-                disabled={locked}
-                aria-pressed={active}
-                title={locked ? "Not included in your current package" : item.name}
-                className={`overflow-hidden rounded-[1.1rem] border text-left transition ${
-                  active
-                    ? "border-gold ring-2 ring-gold/30"
-                    : locked
-                      ? "cursor-not-allowed border-line opacity-60"
-                      : "border-line hover:border-gold/60"
-                }`}
-              >
+            const cardClass = `overflow-hidden rounded-[1.1rem] border text-left transition ${
+              active
+                ? "border-gold ring-2 ring-gold/30"
+                : locked
+                  ? "border-line opacity-75 hover:border-gold/60"
+                  : "border-line hover:border-gold/60"
+            }`;
+            const cardBody = (
+              <>
                 <div className="relative aspect-[16/10]">
                   <SmartImage src={item.image} alt={item.name} className="h-full w-full" />
                   {active ? (
@@ -117,21 +109,34 @@ export function DesignTab({
                 <div className="p-2.5">
                   <p className="font-display text-[0.98rem] leading-tight text-ink">{item.name}</p>
                   <p className="mt-0.5 text-[0.64rem] uppercase tracking-[0.12em] text-gold-deep">
-                    {locked ? "Higher package" : item.style}
+                    {locked ? "Unlock templates" : item.style}
                   </p>
                 </div>
+              </>
+            );
+            return locked ? (
+              <Link key={item.slug} href={unlockHref} title={`Unlock ${item.name}`} className={cardClass}>
+                {cardBody}
+              </Link>
+            ) : (
+              <button
+                key={item.slug}
+                type="button"
+                onClick={() => onTemplateChange(item.slug)}
+                aria-pressed={active}
+                title={item.name}
+                className={cardClass}
+              >
+                {cardBody}
               </button>
             );
           })}
         </div>
         {hasLocked ? (
           <p className="mt-3 text-[0.78rem] leading-relaxed text-muted">
-            Designs marked with a lock are not included in your current package.{" "}
-            <Link
-              href={`/dashboard/billing?next=${encodeURIComponent(`/dashboard/websites/${projectId}`)}`}
-              className="font-medium text-ink underline underline-offset-4"
-            >
-              View packages
+            Locked designs belong to our higher packages.{" "}
+            <Link href={unlockHref} className="font-medium text-ink underline underline-offset-4">
+              Unlock templates
             </Link>
           </p>
         ) : null}

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient, getAuthUser } from "@/lib/supabase/server";
 import { listPackages } from "@/lib/packages-server";
 import { getCatalog } from "@/lib/template-catalog";
 import {
@@ -76,28 +76,18 @@ export async function getAccountPlanState(profile: {
   };
 }
 
-/** Templates visible to a user given their entitlement (template limit / access). */
+/** Whether a design may be selected or switched to. Every design stays
+ *  previewable; only designs tied to a package are locked. */
 export function canUseTemplate(
-  entitlements: Pick<Entitlements, "active" | "planSlug" | "maxTemplates">,
+  entitlements: Pick<Entitlements, "active" | "planSlug">,
   templates: { slug: string; packageSlugs?: string[]; active?: boolean }[],
   slug: string,
 ): boolean {
-  const index = templates.findIndex((t) => t.slug === slug);
-  if (index < 0) return false;
-  const template = templates[index];
-  if (template.active === false) return false;
-  const restricted = Array.isArray(template.packageSlugs) && template.packageSlugs.length > 0;
-  if (restricted) {
-    return entitlements.active && template.packageSlugs!.includes(entitlements.planSlug);
-  }
-  if (!entitlements.active) {
-    const limit = Math.max(1, entitlements.maxTemplates || 4);
-    return index < limit;
-  }
-  if (entitlements.maxTemplates > 0) {
-    return index < entitlements.maxTemplates;
-  }
-  return true;
+  const template = templates.find((t) => t.slug === slug);
+  if (!template || template.active === false) return false;
+  const required = Array.isArray(template.packageSlugs) ? template.packageSlugs : [];
+  if (required.length === 0) return true;
+  return entitlements.active && required.includes(entitlements.planSlug);
 }
 
 export async function canUserUseTemplate(userId: string, templateSlug: string): Promise<boolean> {
@@ -107,4 +97,35 @@ export async function canUserUseTemplate(userId: string, templateSlug: string): 
     catalog.map((t) => ({ slug: t.slug, packageSlugs: t.packageSlugs, active: t.active })),
     templateSlug,
   );
+}
+
+/** Display names of the packages that unlock a design, e.g. ["Premium", "Luxury"]. */
+export function requiredPackageNames(packageSlugs: string[], packages: Package[]): string[] {
+  const matching = packages.filter((p) => packageSlugs.includes(p.slug));
+  const sellable = matching.filter((p) => p.status === "active");
+  const names = (sellable.length > 0 ? sellable : matching).map((p) => p.name);
+  return names.length > 0 ? names : packageSlugs;
+}
+
+export type TemplateLock = {
+  locked: boolean;
+  requiredPackages: string[];
+  unlockHref: string;
+};
+
+/** Lock state behind the "Unlock templates" prompt on preview and marketing pages. */
+export async function getTemplateLock(slug: string, returnPath: string): Promise<TemplateLock> {
+  const [catalog, user, packages] = await Promise.all([
+    getCatalog({ includeInactive: true }),
+    getAuthUser(),
+    listPackages(),
+  ]);
+  const required = catalog.find((t) => t.slug === slug)?.packageSlugs ?? [];
+  if (required.length === 0) return { locked: false, requiredPackages: [], unlockHref: "" };
+  const entitlements = user ? await getEntitlementsForUser(user.id) : null;
+  return {
+    locked: !entitlements || !canUseTemplate(entitlements, catalog, slug),
+    requiredPackages: requiredPackageNames(required, packages),
+    unlockHref: user ? `/dashboard/billing?next=${encodeURIComponent(returnPath)}` : "/pricing",
+  };
 }

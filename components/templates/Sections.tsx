@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { localImageSrcSet } from "@/components/ui/SmartImage";
 import { formatEventDateShort, formatTimeRange, isPastDate } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import type { ResolvedSection } from "@/lib/sections";
@@ -271,6 +272,7 @@ function EventsSection({ data, section, ornate, index }: SectionProps) {
           const past = isPastDate(event.event_date);
           const parts = dateParts(event.event_date);
           const image = mediaUrl(event.image_url, data.mediaUrls);
+          const localImage = localImageSrcSet(image);
           const directions =
             mapsHref(event.venue, event.address) ||
             (event.venue ? mapsHref(event.venue, null) : "");
@@ -299,7 +301,22 @@ function EventsSection({ data, section, ornate, index }: SectionProps) {
               >
                 {image && (
                   <div className="relative min-h-[160px] sm:min-h-full">
-                    <Image src={image} alt="" fill sizes="(max-width: 640px) 100vw, 220px" className="object-cover" />
+                    {localImage ? (
+                      <picture>
+                        <source type="image/avif" srcSet={localImage.srcSet} sizes="(max-width: 640px) 100vw, 220px" />
+                        <img
+                          src={image}
+                          width={localImage.w}
+                          height={localImage.h}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                      </picture>
+                    ) : (
+                      <Image src={image} alt="" fill sizes="(max-width: 640px) 100vw, 220px" className="object-cover" />
+                    )}
                   </div>
                 )}
                 <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:p-7">
@@ -717,6 +734,59 @@ function CustomSection({ section, ornate, index }: SectionProps) {
 /* ------------------------------------------------------------------ */
 /* Dispatcher                                                          */
 /* ------------------------------------------------------------------ */
+
+/** Mirrors each renderer's early return so a section without content leaves no empty band. */
+export function sectionHasContent(section: ResolvedSection, data: SiteRenderData): boolean {
+  const c = data.content;
+  const upcoming = nextUpcomingEvent(data.events);
+  switch (section.builtin) {
+    case "intro":
+      return [
+        c.brideName,
+        c.groomName,
+        c.babyName,
+        c.hostName,
+        c.companyName,
+        c.institution,
+        c.course,
+        c.description,
+        c.tagline,
+        c.date,
+        c.location,
+      ].some(hasText);
+    case "story":
+      return hasText(c.story);
+    case "countdown": {
+      const date = upcoming?.event_date || c.date;
+      return Boolean(date) && !isPastDate(date);
+    }
+    case "events":
+      return data.events.length > 0 || Boolean(c.date);
+    case "venue":
+      return Boolean(c.venueName.trim() || upcoming?.venue?.trim() || c.venueAddress.trim() || upcoming?.address?.trim());
+    case "dresscode":
+      return Boolean(c.dressCode.trim()) || data.events.some((event) => Boolean(event.dress_code?.trim()));
+    case "message":
+      return Boolean(c.message.trim() || c.birthdayMessage.trim() || c.achievementMessage.trim());
+    case "achievements":
+      return c.achievements.some((item) => item.trim()) || Boolean(c.achievementMessage.trim());
+    case "speakers":
+      return c.speakers.some((speaker) => speaker.name.trim());
+    case "sponsors":
+      return c.sponsors.some((sponsor) => sponsor.trim());
+    case "gifts":
+      return hasText(c.giftInfo);
+    case "thankyou":
+      return hasText(c.thankYouMessage);
+    case "rsvp":
+      return data.settings.rsvp.enabled;
+    case "gallery":
+      return true;
+    default:
+      return Boolean(section.custom?.body.trim());
+  }
+}
+
 export function SectionBody(props: SectionProps) {
   const id = props.section.builtin;
   switch (id) {
