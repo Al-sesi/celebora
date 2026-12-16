@@ -28,7 +28,7 @@ export function Previews() {
           {/* Preview display */}
           <Reveal className="order-1 lg:order-2">
             <div className="relative">
-              <BrowserFrame url={`celebra.link/${preview.url}`}>
+              <BrowserFrame url={`celebora.link/${preview.url}`}>
                 <div key={preview.url} className="animate-fade-in relative aspect-[16/10] overflow-hidden">
                   <SmartImage
                     src={preview.image}

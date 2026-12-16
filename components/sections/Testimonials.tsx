@@ -2,7 +2,6 @@ import { Container } from "@/components/ui/Container";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { testimonials } from "@/lib/site";
 
 const assurances = [
   { label: "Designed for every occasion", icon: "heart" as const },
@@ -10,49 +9,45 @@ const assurances = [
   { label: "Set up in minutes", icon: "sparkle" as const },
 ];
 
+const craftPoints = [
+  {
+    title: "A website that feels like yours",
+    body: "Ten distinct designs, your own colours and typography, your photographs and your words — assembled without writing a line of code.",
+    icon: "palette" as const,
+  },
+  {
+    title: "Guests reply in one tap",
+    body: "RSVP, plus-one counts and personal messages arrive straight in your guest list, ready to search, filter and export.",
+    icon: "users" as const,
+  },
+  {
+    title: "Photos keep coming after the day",
+    body: "Guests scan a QR code to send their pictures, you approve the best ones, and the gallery grows into a shared memory of the celebration.",
+    icon: "camera" as const,
+  },
+];
+
 export function Testimonials() {
   return (
-    <section id="testimonials" className="relative py-20 lg:py-28">
+    <section id="craft" className="relative py-20 lg:py-28">
       <Container>
         <SectionHeading
-          eyebrow="Kind words"
-          eyebrowIcon="quote"
-          title="Stories from the people we celebrate with."
-          description="Real customer experiences will live here. Until launch, the cards below are clearly marked samples so nothing is presented as a genuine review."
+          eyebrow="Made for the moment"
+          eyebrowIcon="sparkle"
+          title="Everything you need to celebrate together."
+          description="From the first invitation to the last photograph, your celebration website grows with the day."
         />
 
         <div className="mt-14 grid gap-6 md:grid-cols-3">
-          {testimonials.map((testimonial, index) => (
-            <Reveal
-              key={index}
-              delay={((index % 3) + 1) as 1 | 2 | 3}
-              className="h-full"
-            >
-              <figure className="relative flex h-full flex-col rounded-[1.5rem] border border-line bg-white p-7 shadow-[var(--shadow-soft)]">
-                {testimonial.isPlaceholder ? (
-                  <span className="absolute right-5 top-5 rounded-full border border-dashed border-gold/60 bg-blush-soft px-2.5 py-1 text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-gold-deep">
-                    Sample
-                  </span>
-                ) : null}
-
-                <Icon name="quote" size={30} className="text-champagne" />
-
-                <blockquote className="mt-5 flex-1 font-display text-[1.15rem] leading-relaxed text-charcoal/85 italic">
-                  {testimonial.quote}
-                </blockquote>
-
-                <figcaption className="mt-6 flex items-center gap-3 border-t border-line pt-5">
-                  <span className="grid h-11 w-11 place-items-center rounded-full bg-cream font-display text-sm text-gold-deep">
-                    {testimonial.initials}
-                  </span>
-                  <span>
-                    <span className="block text-[0.9rem] font-medium text-ink">
-                      {testimonial.name}
-                    </span>
-                    <span className="block text-[0.75rem] text-muted">{testimonial.role}</span>
-                  </span>
-                </figcaption>
-              </figure>
+          {craftPoints.map((point, index) => (
+            <Reveal key={point.title} delay={((index % 3) + 1) as 1 | 2 | 3} className="h-full">
+              <article className="flex h-full flex-col rounded-[1.5rem] border border-line bg-white p-7 shadow-[var(--shadow-soft)]">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-cream text-gold-deep">
+                  <Icon name={point.icon} size={19} />
+                </span>
+                <h3 className="mt-5 font-display text-[1.25rem] leading-snug text-ink">{point.title}</h3>
+                <p className="mt-2.5 text-[0.92rem] leading-relaxed text-muted">{point.body}</p>
+              </article>
             </Reveal>
           ))}
         </div>

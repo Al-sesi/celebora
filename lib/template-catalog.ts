@@ -1,0 +1,154 @@
+import "server-only";
+
+import { TEMPLATES, getTemplate, type TemplateDef } from "@/lib/templates";
+import { occasionCategories } from "@/lib/occasions";
+import { signStoragePaths } from "@/lib/public-site";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import type { Template as MarketingTemplate } from "@/lib/site";
+import type { OccasionCategorySlug } from "@/lib/types";
+
+export type CatalogTemplate = TemplateDef & {
+  active: boolean;
+  featured: boolean;
+  packageSlugs: string[];
+  sortOrder: number;
+  baseSlug: string;
+};
+
+function isExternal(ref: string): boolean {
+  return /^(https?:\/\/|\/|data:|blob:)/i.test(ref);
+}
+
+function codeFallback(includeInactive: boolean): CatalogTemplate[] {
+  return TEMPLATES.map((t, index) => ({
+    ...t,
+    active: true,
+    featured: ["aurelia", "rosalie", "monarch"].includes(t.slug),
+    packageSlugs: [],
+    sortOrder: index + 1,
+    baseSlug: t.slug,
+  })).filter(() => includeInactive || true);
+}
+
+function toCategories(value: unknown): OccasionCategorySlug[] | null {
+  if (!Array.isArray(value)) return null;
+  const valid: OccasionCategorySlug[] = ["weddings", "birthdays", "family", "education", "corporate", "other"];
+  const list = value.map((v) => String(v)).filter((v): v is OccasionCategorySlug => valid.includes(v as OccasionCategorySlug));
+  return list.length > 0 ? list : null;
+}
+
+function toFeatures(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const list = value.map((v) => String(v).trim()).filter(Boolean).slice(0, 12);
+  return list.length > 0 ? list : null;
+}
+
+/**
+ * Admin-managed template catalogue merged over the built-in designs. Without
+ * Supabase (or before the migration is applied) the built-in ten are used.
+ */
+export async function getCatalog(opts: { includeInactive?: boolean } = {}): Promise<CatalogTemplate[]> {
+  const includeInactive = Boolean(opts.includeInactive);
+  let rows: Record<string, unknown>[] = [];
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("templates")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+    if (!error && Array.isArray(data) && data.length > 0) rows = data as Record<string, unknown>[];
+  } catch {
+    rows = [];
+  }
+
+  if (rows.length === 0) return codeFallback(includeInactive);
+
+  const imagePaths: string[] = [];
+  for (const row of rows) {
+    const image = typeof row.image_url === "string" ? row.image_url : "";
+    if (image && !isExternal(image)) imagePaths.push(image);
+  }
+  const signed = imagePaths.length > 0 ? await signStoragePaths(imagePaths) : {};
+
+  const merged: CatalogTemplate[] = rows.map((row, index) => {
+    const baseSlug = typeof row.base_slug === "string" && row.base_slug ? row.base_slug : String(row.slug ?? "");
+    const base = getTemplate(baseSlug);
+    const slug = String(row.slug ?? base.slug);
+    const rawImage = typeof row.image_url === "string" ? row.image_url : "";
+    const image = rawImage ? (isExternal(rawImage) ? rawImage : signed[rawImage] ?? base.image) : base.image;
+    const categories = toCategories(row.categories) ?? base.categories;
+    return {
+      ...base,
+      slug,
+      name: String(row.name ?? base.name),
+      style: typeof row.style === "string" && row.style ? row.style : base.style,
+      description: typeof row.description === "string" && row.description ? row.description : base.description,
+      features: toFeatures(row.features) ?? base.features,
+      image,
+      accent: typeof row.accent === "string" && row.accent ? row.accent : base.accent,
+      categories,
+      active: row.active !== false,
+      featured: Boolean(row.featured),
+      packageSlugs: Array.isArray(row.package_slugs) ? row.package_slugs.map((s) => String(s)).filter(Boolean) : [],
+      sortOrder: Number.isFinite(Number(row.sort_order)) ? Number(row.sort_order) : index + 1,
+      baseSlug,
+    };
+  });
+
+  return includeInactive ? merged : merged.filter((t) => t.active);
+}
+
+/** Strips admin-only flags so a catalogue entry can be handed to client components. */
+export function catalogTemplateDef(item: CatalogTemplate): TemplateDef {
+  const { active: _active, featured: _featured, packageSlugs: _packageSlugs, sortOrder: _sortOrder, baseSlug: _baseSlug, ...def } = item;
+  void _active;
+  void _featured;
+  void _packageSlugs;
+  void _sortOrder;
+  void _baseSlug;
+  return def;
+}
+
+/** Maps a catalogue entry onto the marketing card shape used by the public template pages. */
+export function toTemplateCard(item: CatalogTemplate): MarketingTemplate {
+  const titles = item.categories
+    .map((slug) => occasionCategories.find((c) => c.slug === slug)?.title)
+    .filter((v): v is string => Boolean(v));
+  return {
+    slug: item.slug,
+    name: item.name,
+    style: item.style,
+    occasion: titles.length > 0 ? titles.slice(0, 2).join(" · ") : item.occasionLabel,
+    description: item.description,
+    image: item.image,
+    accent: item.accent,
+  };
+}
+
+/** Active catalogue templates as marketing cards. */
+export async function listPublicTemplateCards(): Promise<MarketingTemplate[]> {
+  return (await getCatalog()).map(toTemplateCard);
+}
+
+/** Resolves any stored template slug (including inactive/admin-created ones) to a renderable definition. */
+export async function resolveTemplate(slug: string | null | undefined): Promise<TemplateDef> {
+  try {
+    const all = await getCatalog({ includeInactive: true });
+    const found = all.find((t) => t.slug === slug);
+    if (found) return catalogTemplateDef(found);
+  } catch {
+    // fall through to built-in
+  }
+  return getTemplate(slug);
+}
+
+/** Resolves a slug from the active catalogue only (marketing pages treat inactive designs as missing). */
+export async function resolvePublicTemplate(slug: string | null | undefined): Promise<CatalogTemplate | null> {
+  const all = await getCatalog();
+  return all.find((t) => t.slug === slug) ?? null;
+}
+
+export async function templateNameFor(slug: string): Promise<string> {
+  return (await resolveTemplate(slug)).name;
+}

@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Celebora — celebration website platform
 
-## Getting Started
+Next.js 16 (App Router, Cache Components) + Tailwind CSS v4 + Supabase + Paystack + Resend. Celebora lets a signed-in user build a celebration website (wedding, birthday, graduation, corporate event, and more) from a template, edit it visually, publish it at `/w/<slug>`, collect RSVPs, share a QR code, gather guest photos and read simple analytics. Paid packages are sold through Paystack, prices and features are managed dynamically from the admin dashboard, and every purchase is only fulfilled after server-side Paystack verification.
 
-First, run the development server:
+## What is in the app
+
+| Area | Routes |
+| --- | --- |
+| Marketing site | `/`, `/templates`, `/templates/[slug]`, `/template-preview/[slug]`, `/occasions`, `/pricing` (live prices from the `packages` table) |
+| Auth | `/register`, `/login`, `/forgot-password`, `/reset-password`, `/verify-email`, `/auth/callback` (Supabase cookie sessions; email/password + Google OAuth — see [`supabase/README.md`](supabase/README.md) §5) |
+| Dashboard | `/dashboard`, `/dashboard/billing` (plan, usage, packages, checkout, history, receipts), `/dashboard/settings`, `/dashboard/help` |
+| Creation wizard | `/create` (occasion → sub-occasion → details → template → plan → save draft or continue to editor) |
+| Editor | `/dashboard/websites/[id]` (content, design, sections, events, gallery, privacy, publish), `.../preview` |
+| Guests | `/dashboard/websites/[id]/guests` (stats, search, filter, CSV export, RSVP settings) |
+| Sharing | `/dashboard/websites/[id]/share` (link, social shares, OG card, QR PNG/SVG, guest-upload link + QR) |
+| Analytics | `/dashboard/websites/[id]/analytics` (visits, unique visitors, gallery views, RSVPs, downloads, guest uploads, 14-day chart) |
+| Custom domain | `/dashboard/websites/[id]/domain` (enter → DNS verification → hosting connection; Luxury package) |
+| Public site | `/w/[slug]` (published only; password gate, countdown, events timeline, RSVP, gallery, memories mode after the event), `/w/[slug]/upload`, `/w/[slug]/report` |
+| Payments | `/api/paystack/webhook`, `/payment/callback`, `/payment/receipt/[reference]`, `lib/billing.ts` checkout server actions |
+| Admin | `/admin` (overview), `/admin/users`, `/admin/users/[id]`, `/admin/websites`, `/admin/reports`, `/admin/templates`, `/admin/packages`, `/admin/discounts`, `/admin/payments`, `/admin/storage`, `/admin/settings`, `/admin/audit` |
+| API | `/api/upload`, `/api/download`, `/api/albums/[id]/download`, `/api/guest-upload`, `/api/track`, `/api/qr`, `/api/admin/payments/export`, `/api/admin/upload`, `/api/cron/reminders` |
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env.local   # then fill in the Supabase values
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Without Supabase credentials** the marketing pages, template previews and `/w/*` not-found state still render, but nothing stateful works: registration/login, the dashboard, project saving, the editor, uploads, RSVPs, guest uploads, analytics, billing and published sites all require Supabase. The app does not fall back to simulated auth or payment success.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**With Supabase credentials** follow [`supabase/README.md`](supabase/README.md): create a project, run the five SQL migrations in order, add the auth redirect URLs, put the keys in `.env.local`, and bootstrap a super admin. Google sign-in is configured in the Supabase Dashboard (Providers → Google) with Google Cloud OAuth credentials; no Google secret is stored in this repo or exposed to the browser.
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+See `.env.example` for the full annotated list.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` — browser/user client.
+- `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`) — server only. Never expose it to the client.
+- `AUTH_SECRET` — signs password-gate cookies and guest-upload tokens. Falls back to the service key if empty.
+- `NEXT_PUBLIC_SITE_URL` — base URL for share links, QR codes, auth redirects and Paystack callback URLs.
+- `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET` (optional, defaults to the secret key) — server only. `PAYSTACK_PUBLIC_KEY` is optional metadata.
+- `RESEND_API_KEY`, `EMAIL_FROM` — transactional email. Without a key, sends are logged as `skipped`, never `sent`.
+- `ADMIN_BOOTSTRAP_EMAILS` — comma-separated emails promoted to `super_admin` when no super admin exists yet.
+- `CRON_SECRET` — protects `GET /api/cron/reminders` (`Authorization: Bearer <secret>`).
+- `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` (optional) — real hosting integration for custom domains.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How the pieces fit
 
-## Deploy on Vercel
+- `proxy.ts` — middleware that sends unauthenticated `/dashboard*`, `/create*` and `/admin*` requests to `/login?next=…` (skipped until Supabase env is configured).
+- `lib/supabase/` — browser, server (cookie) and admin (service-role) clients.
+- `lib/projects-server.ts`, `lib/public-site.ts`, `lib/actions/*` — server-side data access and server actions, all ownership-checked.
+- `lib/packages.ts`, `lib/currencies.ts`, `lib/entitlements.ts` — catalogue types, pure discount maths, plan resolution and live entitlements. Prices live in the `packages` table only; nothing in the frontend hardcodes a price.
+- `lib/paystack.ts`, `lib/paystack-signature.ts`, `lib/payments-server.ts`, `lib/actions/billing.ts` — Paystack initialisation, webhook signature check, verify-before-fulfil (idempotent), refunds, receipts and abandoned-checkout sweep. Card details are handled only by Paystack's hosted page and are never stored.
+- `lib/admin.ts`, `lib/admin-permissions.ts`, `lib/admin-data.ts`, `lib/actions/admin-*.ts`, `app/admin/*`, `components/admin/*` — role-based admin (super_admin ⊃ admin ⊃ moderator ⊃ support), server-enforced permissions, audit log on every mutation including price changes, and confirmations on destructive actions.
+- `lib/domains.ts`, `lib/actions/domains.ts` — hostname validation, TXT verification and hosting connection; a domain is shown as connected only when both are confirmed.
+- `lib/email.ts`, `lib/email-templates.ts`, `lib/platform.ts` — Resend delivery with per-template admin preferences and an `email_log`; `platform_settings` drives branding, pricing intro, currencies, notifications and hosting copy.
+- `lib/templates.ts` + `components/templates/*` — ten data-driven template designs and the shared `TemplateSite` renderer (hero, countdown, events, RSVP, gallery, memories, custom sections). The same renderer powers the editor's live preview (`mode="preview"`) and the public site (`mode="live"`).
+- `lib/sections.ts`, `lib/occasions.ts`, `lib/security.ts`, `lib/media.ts`, `lib/auth-utils.ts`, `lib/auth-profile.ts`, `lib/slug.ts`, `supabase/migrations/*` — occasion sections, scrypt hashing / HMAC tokens / rate limiting, upload validation, client image optimisation, auth helpers (safe redirects, Google profile/identifier extraction, callback error messages, best-effort post-OAuth profile sync), slug rules and the database schema with RLS (`0005_google_auth.sql` adds profile provider columns and a Google-aware signup trigger).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Tests and checks
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test            # vitest unit tests (pricing, discounts, entitlements, permissions, Paystack signature, domains, auth helpers)
+npx tsc --noEmit    # TypeScript
+npm run lint        # ESLint
+npm run build       # production build
+```

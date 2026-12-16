@@ -108,7 +108,7 @@ export function Hero() {
                     Amara&apos;s celebration
                   </p>
                   <p className="mt-0.5 text-xs tracking-wide text-ivory/75">
-                    celebra.link/amara-and-tunde
+                    celebora.link/amara-and-tunde
                   </p>
                 </div>
               </div>

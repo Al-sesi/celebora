@@ -8,12 +8,12 @@
    ============================================================================= */
 
 export const siteConfig = {
-  name: "Celebra",
+  name: "Celebora",
   tagline: "Your special moments deserve a beautiful place.",
   description:
-    "Celebra is a premium platform for building beautiful personalised websites for life's celebrations — weddings, birthdays, naming ceremonies, graduations and more. Share one elegant link with everyone you love.",
-  url: "https://celebra.example.com",
-  email: "hello@celebra.example.com",
+    "Celebora is a premium platform for building beautiful personalised websites for life's celebrations — weddings, birthdays, naming ceremonies, graduations and more. Share one elegant link with everyone you love.",
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "") || "https://celebora.vercel.app",
+  email: "hello@celebora.example.com",
   phone: "+000 000 0000",
   location: "Lagos · London · Everywhere",
 } as const;
@@ -332,6 +332,32 @@ export const templates: Template[] = [
     ),
     accent: "#8a6a3b",
   },
+  {
+    slug: "monarch",
+    name: "Monarch",
+    style: "Royal",
+    occasion: "Weddings · Anniversaries",
+    description:
+      "Regal burgundy and gold, symmetrical crest motifs and ornate borders for once-in-a-lifetime occasions.",
+    image: celebrationImage(
+      "a royal regal celebration website preview with deep burgundy and gold ornate details, majestic aesthetic",
+      "portrait_16_9",
+    ),
+    accent: "#6b2338",
+  },
+  {
+    slug: "verve",
+    name: "Verve",
+    style: "Contemporary",
+    occasion: "All occasions",
+    description:
+      "Bold editorial type, overlapping photography and confident indigo and coral accents for a modern celebration.",
+    image: celebrationImage(
+      "a bold contemporary editorial celebration website preview, oversized typography with indigo and coral accents",
+      "portrait_16_9",
+    ),
+    accent: "#3b4bdc",
+  },
 ];
 
 /* -----------------------------------------------------------------------------
@@ -486,88 +512,6 @@ export const previews: Preview[] = [
   },
 ];
 
-/* -----------------------------------------------------------------------------
-   Pricing
-   Prices are intentionally `null` so they can be configured later without
-   touching any component. `priceLabel` renders a graceful placeholder.
------------------------------------------------------------------------------ */
-export type PricingPlan = {
-  slug: string;
-  name: string;
-  tagline: string;
-  price: number | null;
-  currency: string;
-  priceLabel: string;
-  billingNote: string;
-  features: string[];
-  highlighted: boolean;
-  cta: { label: string; href: string };
-};
-
-export const pricingPlans: PricingPlan[] = [
-  {
-    slug: "classic",
-    name: "Classic",
-    tagline: "Everything you need for a beautiful celebration page.",
-    price: null,
-    currency: "USD",
-    priceLabel: "Pricing coming soon",
-    billingNote: "One-time payment",
-    features: [
-      "One beautifully designed celebration website",
-      "Your story, photos and event details",
-      "Single event schedule",
-      "Unique shareable link",
-      "Mobile-friendly design",
-      "Online for 12 months",
-    ],
-    highlighted: false,
-    cta: { label: "Create Your Website", href: "/create?plan=classic" },
-  },
-  {
-    slug: "premium",
-    name: "Premium",
-    tagline: "For celebrations with more to share.",
-    price: null,
-    currency: "USD",
-    priceLabel: "Pricing coming soon",
-    billingNote: "One-time payment",
-    features: [
-      "Everything in Classic",
-      "Multiple event schedules",
-      "Interactive guest invitations and RSVPs",
-      "Photo and video galleries",
-      "Guest messages and wishes",
-      "Downloadable memories",
-      "Online for 24 months",
-    ],
-    highlighted: true,
-    cta: { label: "Create Your Website", href: "/create?plan=premium" },
-  },
-  {
-    slug: "luxury",
-    name: "Luxury",
-    tagline: "The full, bespoke celebration experience.",
-    price: null,
-    currency: "USD",
-    priceLabel: "Pricing coming soon",
-    billingNote: "Bespoke",
-    features: [
-      "Everything in Premium",
-      "Bespoke design and custom domain",
-      "Dedicated design support",
-      "Live streaming and guest uploads",
-      "Printed invitation integration",
-      "Priority assistance throughout",
-      "Lifetime memory preservation",
-    ],
-    highlighted: false,
-    cta: { label: "Talk to Us", href: "/create?plan=luxury" },
-  },
-];
-
-export const pricingNote =
-  "Final pricing will be announced soon. These packages show what each experience includes — the structure is ready to be configured.";
 
 /* -----------------------------------------------------------------------------
    Testimonials — CLEARLY MARKED PLACEHOLDER CONTENT
@@ -643,7 +587,7 @@ export const faqs: Faq[] = [
   {
     question: "How much does it cost?",
     answer:
-      "Pricing is being finalised and will be announced soon. Three experiences will be offered — Classic, Premium and Luxury — so there is a beautiful option for every celebration.",
+      "Our current packages and their prices are always shown on the Pricing page — every package is a one-time payment with a set hosting period, storage allowance and feature set. Create a website and pay securely with Paystack when you are ready to publish.",
   },
 ];
 

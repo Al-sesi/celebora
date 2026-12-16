@@ -30,7 +30,7 @@ export function TemplateGrid({
 function TemplateCard({ template }: { template: Template }) {
   return (
     <article className="group flex h-full flex-col rounded-[1.6rem] border border-line bg-white p-3 shadow-[var(--shadow-soft)] transition-all duration-500 ease-[var(--ease-lux)] hover:-translate-y-1 hover:shadow-[var(--shadow-card)] sm:p-4">
-      <BrowserFrame url={`celebra.link/${template.slug}`}>
+      <BrowserFrame url={`celebora.link/${template.slug}`}>
         <div className="relative aspect-[16/11] overflow-hidden">
           <SmartImage
             src={template.image}

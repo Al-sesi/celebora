@@ -73,9 +73,6 @@ export async function Footer() {
           <p>
             © {year} {siteConfig.name}. Crafted with care for your celebrations.
           </p>
-          <p className="text-center sm:text-right">
-            Contact details and social links are placeholders, ready to be connected.
-          </p>
         </div>
       </Container>
     </footer>

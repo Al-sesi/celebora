@@ -1,101 +1,161 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { AuthDivider, GoogleAuthButton } from "@/components/auth/GoogleAuth";
+import { describeAuthCallbackError } from "@/lib/auth-utils";
+import { loginWithPassword, resendVerification } from "@/lib/actions/auth";
+import {
+  authCardClass,
+  authErrorClass,
+  authInputClass,
+  authLabelClass,
+  authNoticeClass,
+} from "@/components/auth/styles";
 
-/**
- * Login form UI.
- *
- * INTEGRATION POINT: authentication is not connected yet. The submit handler
- * simply surfaces a clear message instead of pretending to sign the user in.
- * Wire `handleSubmit` and the Google button to your auth provider (e.g. a
- * Next.js server action or an OAuth flow) when accounts go live.
- */
 export function LoginForm() {
-  const [status, setStatus] = useState<"idle" | "notice">("idle");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next") ?? undefined;
+  const callbackNotice = describeAuthCallbackError({
+    error: searchParams.get("error"),
+    error_code: searchParams.get("error_code"),
+    error_description: searchParams.get("error_description"),
+  });
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState<"" | "login" | "resend">("");
+  const [error, setError] = useState(callbackNotice?.tone === "error" ? callbackNotice.message : "");
+  const [errorCode, setErrorCode] = useState("");
+  const [notice, setNotice] = useState(callbackNotice?.tone === "notice" ? callbackNotice.message : "");
+
+  async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    setErrorCode("");
+    setBusy("login");
+    const result = await loginWithPassword({ email, password, next });
+    if (!result.ok) {
+      setBusy("");
+      setError(result.error || "Sign in failed. Please try again.");
+      setErrorCode(result.code ?? "");
+      return;
+    }
+    router.replace(result.redirectTo || "/dashboard");
+    router.refresh();
+  }
+
+  async function handleResend() {
+    if (!email) {
+      setError("Enter your email address above, then request a new link.");
+      return;
+    }
+    setBusy("resend");
+    const result = await resendVerification({ email });
+    setBusy("");
+    if (result.ok) {
+      setError("");
+      setErrorCode("");
+      setNotice(result.notice || "A new verification link has been sent. Check your inbox.");
+    } else {
+      setError(result.error || "The verification email could not be sent. Please try again.");
+    }
+  }
 
   return (
-    <div className="w-full max-w-md rounded-[1.75rem] border border-line bg-white p-7 shadow-[var(--shadow-card)] sm:p-9">
-      <h1 className="font-display text-[1.9rem] leading-tight text-ink sm:text-[2.2rem]">
-        Welcome back
-      </h1>
+    <div className={authCardClass}>
+      <h1 className="font-display text-[1.9rem] leading-tight text-ink sm:text-[2.2rem]">Welcome back</h1>
       <p className="mt-2.5 text-[0.95rem] leading-relaxed text-muted">
         Sign in to continue building and managing your celebration websites.
       </p>
 
-      <form
-        className="mt-8 flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setStatus("notice");
-        }}
-      >
+      <div className="mt-8">
+        <GoogleAuthButton next={next} />
+      </div>
+
+      <AuthDivider />
+
+      <form className="flex flex-col gap-4" onSubmit={handleLogin} noValidate>
         <label className="flex flex-col gap-2">
-          <span className="text-[0.78rem] font-medium uppercase tracking-[0.14em] text-charcoal/70">
-            Email address
-          </span>
+          <span className={authLabelClass}>Email address</span>
           <input
             type="email"
             name="email"
             autoComplete="email"
             required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-2xl border border-line bg-ivory px-5 py-3.5 text-sm text-ink shadow-[inset_0_1px_2px_rgba(38,34,28,0.04)] transition-colors placeholder:text-muted/60 focus:border-gold focus:outline-none"
+            className={authInputClass}
           />
         </label>
 
         <label className="flex flex-col gap-2">
-          <span className="text-[0.78rem] font-medium uppercase tracking-[0.14em] text-charcoal/70">
-            Password
+          <span className="flex items-center justify-between">
+            <span className={authLabelClass}>Password</span>
+            <a href="/forgot-password" className="text-[0.78rem] font-medium text-gold-deep underline-offset-4 hover:underline">
+              Forgot password?
+            </a>
           </span>
-          <input
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            required
-            placeholder="Your password"
-            className="w-full rounded-2xl border border-line bg-ivory px-5 py-3.5 text-sm text-ink shadow-[inset_0_1px_2px_rgba(38,34,28,0.04)] transition-colors placeholder:text-muted/60 focus:border-gold focus:outline-none"
-          />
+          <span className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              name="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Your password"
+              className={`${authInputClass} pr-12`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((value) => !value)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-muted transition hover:text-ink"
+            >
+              <Icon name={showPassword ? "eye-off" : "eye"} size={18} />
+            </button>
+          </span>
         </label>
 
-        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full">
-          Log in
-          <Icon name="arrow-right" size={18} />
+        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={busy === "login"}>
+          {busy === "login" ? "Signing in…" : "Log in"}
+          {busy !== "login" && <Icon name="arrow-right" size={18} />}
         </Button>
       </form>
 
-      <div className="my-6 flex items-center gap-4">
-        <span className="h-px flex-1 bg-line" />
-        <span className="text-[0.7rem] uppercase tracking-[0.18em] text-muted">or</span>
-        <span className="h-px flex-1 bg-line" />
-      </div>
+      {error ? (
+        <div role="alert" className={`mt-6 ${authErrorClass}`}>
+          <p>{error}</p>
+          {errorCode === "email_not_confirmed" && (
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={busy === "resend"}
+              className="mt-2 font-semibold underline underline-offset-4"
+            >
+              {busy === "resend" ? "Sending…" : "Resend verification email"}
+            </button>
+          )}
+        </div>
+      ) : null}
 
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className="w-full"
-        onClick={() => setStatus("notice")}
-      >
-        <Icon name="sparkle" size={17} />
-        Continue with Google
-      </Button>
-
-      {status === "notice" ? (
-        <p
-          role="status"
-          className="mt-6 rounded-2xl border border-dashed border-gold/50 bg-blush-soft px-4 py-3.5 text-[0.82rem] leading-relaxed text-gold-deep"
-        >
-          Accounts are not connected yet. This form is ready for authentication — once
-          sign-in goes live, this is exactly where you will continue.
+      {notice ? (
+        <p role="status" className={`mt-6 ${authNoticeClass}`}>
+          {notice}
         </p>
       ) : null}
 
       <p className="mt-7 text-center text-[0.85rem] text-muted">
         New here?{" "}
-        <a href="/create" className="font-medium text-ink underline underline-offset-4">
-          Create your website
+        <a href="/register" className="font-medium text-ink underline underline-offset-4">
+          Create your account
         </a>
       </p>
     </div>

@@ -1,43 +1,86 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { pricingPlans, pricingNote, type PricingPlan } from "@/lib/site";
+import { formatDurationDays, priceLabelFor, type Package } from "@/lib/packages";
+import { getPlatformSettings, listPublicPackages } from "@/lib/packages-server";
 
+/**
+ * Pricing is read from the database on every request — admins change packages
+ * and prices from the admin dashboard with no code edit or redeploy.
+ */
 export function Pricing() {
   return (
     <section id="pricing" className="relative bg-cream/60 py-20 lg:py-28">
       <Container>
-        <SectionHeading
-          eyebrow="Packages"
-          eyebrowIcon="sparkle"
-          title="Three experiences, one beautiful celebration."
-          description="Choose the level of detail that suits your day. Every package begins with a website you will be proud to share."
-        />
-
-        <div className="mt-14 grid gap-6 lg:grid-cols-3 lg:items-center">
-          {pricingPlans.map((plan, index) => (
-            <Reveal
-              key={plan.slug}
-              delay={((index % 3) + 1) as 1 | 2 | 3}
-              className="h-full"
-            >
-              <PlanCard plan={plan} />
-            </Reveal>
-          ))}
-        </div>
-
-        <p className="mx-auto mt-9 max-w-2xl text-center text-sm leading-relaxed text-muted">
-          {pricingNote}
-        </p>
+        <Suspense fallback={<PricingSkeleton />}>
+          <PricingContent />
+        </Suspense>
       </Container>
     </section>
   );
 }
 
-function PlanCard({ plan }: { plan: PricingPlan }) {
-  const dark = plan.highlighted;
+function PricingSkeleton() {
+  return (
+    <div aria-hidden>
+      <div className="mx-auto h-5 w-28 animate-pulse rounded-full bg-cream" />
+      <div className="mx-auto mt-5 h-10 w-2/3 max-w-xl animate-pulse rounded-full bg-cream" />
+      <div className="mx-auto mt-4 h-4 w-1/2 max-w-md animate-pulse rounded-full bg-cream" />
+      <div className="mt-14 grid gap-6 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-[440px] animate-pulse rounded-[1.75rem] bg-white/70" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function PricingContent() {
+  await connection();
+  const [packages, settings] = await Promise.all([listPublicPackages(), getPlatformSettings()]);
+
+  return (
+    <>
+      <SectionHeading
+        eyebrow={settings.pricingEyebrow}
+        eyebrowIcon="sparkle"
+        title={settings.pricingHeading}
+        description={settings.pricingDescription}
+      />
+
+      {packages.length === 0 ? (
+        <p className="mx-auto mt-14 max-w-xl rounded-[1.5rem] border border-line bg-white px-6 py-8 text-center text-[0.95rem] text-muted shadow-[var(--shadow-soft)]">
+          Packages are being updated right now. Please check back shortly.
+        </p>
+      ) : (
+        <div
+          className={`mt-14 grid gap-6 lg:items-center ${
+            packages.length === 1 ? "mx-auto max-w-md lg:grid-cols-1" : packages.length === 2 ? "mx-auto max-w-3xl lg:grid-cols-2" : "lg:grid-cols-3"
+          }`}
+        >
+          {packages.map((pkg, index) => (
+            <Reveal key={pkg.id} delay={((index % 3) + 1) as 1 | 2 | 3} className="h-full">
+              <PlanCard pkg={pkg} />
+            </Reveal>
+          ))}
+        </div>
+      )}
+
+      {settings.pricingNote ? (
+        <p className="mx-auto mt-9 max-w-2xl text-center text-sm leading-relaxed text-muted">{settings.pricingNote}</p>
+      ) : null}
+    </>
+  );
+}
+
+function PlanCard({ pkg }: { pkg: Package }) {
+  const dark = pkg.featured;
+  const duration = formatDurationDays(pkg.hosting_duration_days);
+  const subline = [pkg.billing_note, duration ? `${duration} online` : ""].filter(Boolean).join(" · ");
 
   return (
     <div
@@ -49,54 +92,35 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
     >
       {dark ? (
         <>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gold/20 blur-[80px]"
-          />
+          <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gold/20 blur-[80px]" />
           <div className="relative mb-5 inline-flex w-fit items-center gap-2 rounded-full bg-[linear-gradient(100deg,#d9be7f,#c3a05b_45%,#9d7a38)] px-3.5 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink">
-            <Icon name="sparkle" size={12} />
-            Most popular
+            <Icon name="star" size={12} />
+            Recommended
           </div>
         </>
       ) : (
         <div className="mb-5 inline-flex w-fit items-center gap-2 rounded-full bg-cream px-3.5 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-gold-deep">
           <Icon name="heart" size={12} />
-          {plan.name === "Luxury" ? "Bespoke" : "Great start"}
+          {pkg.billing_note || "Package"}
         </div>
       )}
 
-      <h3
-        className={`font-display text-[1.9rem] leading-none ${
-          dark ? "text-ivory" : "text-ink"
-        }`}
-      >
-        {plan.name}
-      </h3>
-      <p
-        className={`mt-3 text-[0.9rem] leading-relaxed ${
-          dark ? "text-ivory/65" : "text-muted"
-        }`}
-      >
-        {plan.tagline}
-      </p>
+      <h3 className={`font-display text-[1.9rem] leading-none ${dark ? "text-ivory" : "text-ink"}`}>{pkg.name}</h3>
+      <p className={`mt-3 text-[0.9rem] leading-relaxed ${dark ? "text-ivory/65" : "text-muted"}`}>{pkg.tagline}</p>
 
       <div className="mt-7">
-        <p
-          className={`font-display text-[1.5rem] leading-tight ${
-            dark ? "text-gold-soft" : "text-gold-deep"
-          }`}
-        >
-          {plan.priceLabel}
-        </p>
-        <p className={`mt-1 text-[0.75rem] uppercase tracking-[0.16em] ${dark ? "text-ivory/45" : "text-muted/80"}`}>
-          {plan.billingNote}
-        </p>
+        <p className={`font-display text-[1.5rem] leading-tight ${dark ? "text-gold-soft" : "text-gold-deep"}`}>{priceLabelFor(pkg)}</p>
+        <p className={`mt-1 text-[0.75rem] uppercase tracking-[0.16em] ${dark ? "text-ivory/45" : "text-muted/80"}`}>{subline}</p>
       </div>
 
       <div className={`my-7 h-px w-full ${dark ? "bg-ivory/12" : "bg-line"}`} />
 
+      {pkg.description ? (
+        <p className={`mb-5 text-[0.84rem] leading-relaxed ${dark ? "text-ivory/65" : "text-muted"}`}>{pkg.description}</p>
+      ) : null}
+
       <ul className="flex flex-1 flex-col gap-3.5">
-        {plan.features.map((feature) => (
+        {pkg.features.map((feature) => (
           <li key={feature} className="flex items-start gap-3">
             <span
               className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${
@@ -105,29 +129,14 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
             >
               <Icon name="check" size={12} />
             </span>
-            <span
-              className={`text-[0.875rem] leading-relaxed ${
-                dark ? "text-ivory/80" : "text-charcoal/80"
-              }`}
-            >
-              {feature}
-            </span>
+            <span className={`text-[0.875rem] leading-relaxed ${dark ? "text-ivory/80" : "text-charcoal/80"}`}>{feature}</span>
           </li>
         ))}
       </ul>
 
-      <Button
-        href={plan.cta.href}
-        variant={dark ? "gold" : "primary"}
-        size="lg"
-        className="mt-9 w-full"
-      >
-        {plan.cta.label}
-        <Icon
-          name="arrow-right"
-          size={18}
-          className="transition-transform duration-300 group-hover:translate-x-1"
-        />
+      <Button href={`/create?plan=${encodeURIComponent(pkg.slug)}`} variant={dark ? "gold" : "primary"} size="lg" className="mt-9 w-full">
+        {pkg.cta_label || "Create Your Website"}
+        <Icon name="arrow-right" size={18} className="transition-transform duration-300 group-hover:translate-x-1" />
       </Button>
     </div>
   );

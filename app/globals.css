@@ -308,3 +308,103 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ==========================================================================
+   CELEBRATION WEBSITE TEMPLATE ENGINE
+   Each template scopes its palette and font pair through CSS custom
+   properties on `.tsite`, so one set of data-driven sections renders ten
+   distinct visual identities.
+   ========================================================================== */
+.tsite {
+  background-color: var(--t-bg);
+  color: var(--t-ink);
+  font-family: var(--t-body);
+}
+.tsite .t-display {
+  font-family: var(--t-display);
+}
+.tsite .t-script {
+  font-family: var(--t-script, var(--t-display));
+}
+.tsite .t-accent-text {
+  color: var(--t-accent);
+}
+.tsite .t-muted {
+  color: var(--t-muted);
+}
+.tsite .t-surface {
+  background-color: var(--t-surface);
+}
+.tsite .t-accent-bg {
+  background-color: var(--t-accent);
+}
+.tsite .t-accent-soft-bg {
+  background-color: var(--t-accent-soft);
+}
+.tsite .t-on-accent {
+  color: var(--t-on-accent);
+}
+.tsite .t-line {
+  border-color: var(--t-line);
+}
+.tsite .t-border-accent {
+  border-color: var(--t-accent);
+}
+.tsite .t-accent-soft-border {
+  border-color: var(--t-accent-soft);
+}
+.tsite input,
+.tsite textarea,
+.tsite select,
+.tsite button {
+  font-family: inherit;
+}
+.tsite ::selection {
+  background: var(--t-accent);
+  color: var(--t-on-accent);
+}
+
+/* Template decorative pattern helpers */
+.t-dot-grid {
+  background-image: radial-gradient(currentColor 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.t-diagonal {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    currentColor 0,
+    currentColor 2px,
+    transparent 2px,
+    transparent 12px
+  );
+}
+
+/* Thin scrollbars inside editor panels */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(38, 34, 28, 0.2) transparent;
+}
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(38, 34, 28, 0.18);
+  border-radius: 999px;
+}
+
+/* Editor live preview frame */
+.preview-frame {
+  transform-origin: top left;
+}
+
+/* Hide number input spinners in compact editor controls */
+.no-spinner::-webkit-inner-spin-button,
+.no-spinner::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-spinner {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
