@@ -147,6 +147,7 @@ export function toTemplateCard(item: CatalogTemplate): MarketingTemplate {
     description: item.description,
     image: item.image,
     accent: item.accent,
+    categories: item.categories,
   };
 }
 

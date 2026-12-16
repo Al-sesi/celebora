@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { PageHeader } from "@/components/site/PageHeader";
-import { TemplateGrid } from "@/components/site/TemplateGrid";
+import { TemplateExplorer } from "@/components/site/TemplateExplorer";
 import { CtaBand } from "@/components/sections/CtaBand";
+import { occasionCategories } from "@/lib/occasions";
 import { listPublicTemplateCards } from "@/lib/template-catalog";
 
 export const metadata: Metadata = {
@@ -42,7 +43,12 @@ async function TemplatesGrid() {
       </p>
     );
   }
-  return <TemplateGrid items={items} />;
+  const celebrations = occasionCategories.map((category) => ({
+    slug: category.slug,
+    label: category.shortTitle,
+    description: category.description,
+  }));
+  return <TemplateExplorer items={items} celebrations={celebrations} />;
 }
 
 function TemplatesFallback() {

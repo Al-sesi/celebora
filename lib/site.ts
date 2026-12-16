@@ -1,4 +1,5 @@
 import { IMAGE_MANIFEST } from "@/lib/image-manifest";
+import type { OccasionCategorySlug } from "@/lib/types";
 
 /* =============================================================================
    SITE CONFIGURATION & CONTENT
@@ -226,6 +227,8 @@ export type Template = {
   image: string;
   /** Accent used for the small colour swatch on each card. */
   accent: string;
+  /** Celebration types the design suits, when the card comes from the live catalogue. */
+  categories?: OccasionCategorySlug[];
 };
 
 export const templates: Template[] = [
