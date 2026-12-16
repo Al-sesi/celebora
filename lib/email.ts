@@ -33,7 +33,7 @@ function isValidEmail(value: string): boolean {
 }
 
 function fromHeader(settings: PlatformSettings): string {
-  return (process.env.EMAIL_FROM ?? "").trim() || settings.emailFrom || "Celebora <onboarding@resend.dev>";
+  return (process.env.EMAIL_FROM ?? "").trim() || settings.emailFrom || "Celebora <hello@celebora.com.ng>";
 }
 
 async function logEmail(entry: {

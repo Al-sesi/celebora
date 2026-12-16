@@ -41,7 +41,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     "One-time payment per celebration. Prices are shown in Nigerian Naira; storage and hosting allowances are listed with each package.",
   defaultCurrency: DEFAULT_CURRENCY,
   supportedCurrencies: SUPPORTED_CURRENCIES,
-  emailFrom: "Celebora <onboarding@resend.dev>",
+  emailFrom: "Celebora <hello@celebora.com.ng>",
   emailNotifications: {
     welcome: true,
     paymentSuccess: true,

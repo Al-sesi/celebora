@@ -14,7 +14,7 @@ export const siteConfig = {
   tagline: "Your special moments deserve a beautiful place.",
   description:
     "Celebora is a premium platform for building beautiful personalised websites for life's celebrations — weddings, birthdays, naming ceremonies, graduations and more. Share one elegant link with everyone you love.",
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "") || "https://celebora.vercel.app",
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "") || "https://celebora.com.ng",
   email: "celebora01@gmail.com",
   location: "Online · Available everywhere",
 } as const;
