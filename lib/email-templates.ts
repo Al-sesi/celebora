@@ -9,7 +9,10 @@ export type EmailTemplateKey =
   | "rsvp_received"
   | "guest_contribution"
   | "storage_warning"
-  | "package_expiry";
+  | "package_expiry"
+  | "draft_expiring_3d"
+  | "draft_expiring_24h"
+  | "draft_expired";
 
 export type EmailContent = { subject: string; html: string; text: string };
 
@@ -317,6 +320,77 @@ export function buildEmail(
             p(`Your website stays online and readable. RSVP, guest uploads and downloads pause until you renew.`),
           { href: `${base}/dashboard/billing`, label: "Renew your package" },
           { eyebrow: "Your plan", preheader: `${packageName} expires ${when}.` },
+        ),
+      };
+    }
+    case "draft_expiring_3d": {
+      const rawTitle = String(data.title ?? "your website");
+      const title = escapeHtml(rawTitle);
+      const expires = escapeHtml(longDate(data.expiresAt));
+      const days = Math.max(1, Math.round(Number(data.daysLeft ?? 3) || 3));
+      const text = `Hi ${String(data.name ?? "there")}, your unpublished draft "${rawTitle}" will be permanently deleted${expires ? ` on ${longDate(data.expiresAt)}` : ""} — about ${days} day${days === 1 ? "" : "s"} from now. Publish it before then to keep it online. Editing or saving does not extend the 14-day limit; only publishing does.`;
+      return {
+        subject: `"${rawTitle}" will be deleted in ${days} day${days === 1 ? "" : "s"}`,
+        text,
+        html: layout(
+          brand,
+          "Your draft expires in a few days",
+          p(`Hi ${name},`) +
+            p(`Your unpublished draft <strong>${title}</strong> has about <strong>${days} day${days === 1 ? "" : "s"}</strong> left before it is permanently deleted, together with its photos and files.`) +
+            detailTable([
+              { label: "Draft", value: title },
+              { label: "Deletes on", value: expires },
+            ]) +
+            p(`Publish before then to keep it online. Editing, saving or paying does not extend the 14-day limit — only publishing does.`),
+          { href: `${base}/dashboard/websites/${encodeURIComponent(String(data.projectId ?? ""))}?publish=1`, label: "Publish your website" },
+          { eyebrow: "Draft expiry", preheader: `${rawTitle} will be deleted in ${days} day${days === 1 ? "" : "s"}.` },
+        ),
+      };
+    }
+    case "draft_expiring_24h": {
+      const rawTitle = String(data.title ?? "your website");
+      const title = escapeHtml(rawTitle);
+      const expires = escapeHtml(longDate(data.expiresAt));
+      const hours = Math.max(1, Math.round(Number(data.hoursLeft ?? 24) || 24));
+      const text = `Hi ${String(data.name ?? "there")}, your unpublished draft "${rawTitle}" will be permanently deleted within ${hours} hour${hours === 1 ? "" : "s"}${expires ? ` (${longDate(data.expiresAt)})` : ""}. Publish it now to keep it online — editing or paying does not extend the 14-day limit.`;
+      return {
+        subject: `Last chance: "${rawTitle}" is deleted within ${hours} hour${hours === 1 ? "" : "s"}`,
+        text,
+        html: layout(
+          brand,
+          "Your draft is deleted within 24 hours",
+          p(`Hi ${name},`) +
+            p(`Your unpublished draft <strong>${title}</strong> will be permanently deleted within <strong>${hours} hour${hours === 1 ? "" : "s"}</strong>, along with its photos and files.`) +
+            detailTable([
+              { label: "Draft", value: title },
+              { label: "Deletes on", value: expires },
+            ]) +
+            p(`Publish it now to keep it online. Editing, saving or paying does not extend the 14-day limit — only publishing does.`),
+          { href: `${base}/dashboard/websites/${encodeURIComponent(String(data.projectId ?? ""))}?publish=1`, label: "Publish your website" },
+          { eyebrow: "Draft expiry", preheader: `${rawTitle} is deleted within ${hours} hour${hours === 1 ? "" : "s"}.` },
+        ),
+      };
+    }
+    case "draft_expired": {
+      const rawTitle = String(data.title ?? "your draft");
+      const title = escapeHtml(rawTitle);
+      const expiredOn = escapeHtml(longDate(data.expiresAt));
+      const text = `Hi ${String(data.name ?? "there")}, your unpublished draft "${rawTitle}" reached the end of its 14-day limit${expiredOn ? ` on ${longDate(data.expiresAt)}` : ""} and has been permanently deleted, along with its photos and files. Published websites are not affected. You can start a new website any time at ${base}.`;
+      return {
+        subject: `"${rawTitle}" has been deleted`,
+        text,
+        html: layout(
+          brand,
+          "Your draft has been deleted",
+          p(`Hi ${name},`) +
+            p(`Your unpublished draft <strong>${title}</strong> reached the end of its <strong>14-day</strong> limit and has been permanently deleted, together with its photos and files.`) +
+            detailTable([
+              { label: "Draft", value: title },
+              { label: "Reached its limit", value: expiredOn },
+            ]) +
+            p(`Published websites are not affected. You can start a new website whenever you are ready.`),
+          { href: `${base}/create`, label: "Start a new website" },
+          { eyebrow: "Draft deleted", preheader: `${rawTitle} has been permanently deleted.` },
         ),
       };
     }

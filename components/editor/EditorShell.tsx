@@ -12,8 +12,10 @@ import { EventsTab } from "@/components/editor/EventsTab";
 import { GalleryTab } from "@/components/editor/GalleryTab";
 import { PrivacyTab } from "@/components/editor/PrivacyTab";
 import { PublishTab } from "@/components/editor/PublishTab";
+import { DraftExpiryNotice } from "@/components/ui/DraftExpiry";
 import type { EditorEvent, EditorProject } from "@/components/editor/types";
 import { saveEvents, saveProject } from "@/lib/actions/projects";
+import { PUBLISH_STATE_LABELS, projectDisplayState } from "@/lib/drafts";
 import { isPastDate } from "@/lib/format";
 import type { TemplateDef } from "@/lib/templates";
 import type { ProjectEvent, SiteContent, SiteRenderData, SiteSettings } from "@/lib/types";
@@ -35,17 +37,23 @@ type Snapshot = { content: SiteContent; settings: SiteSettings; events: EditorEv
 export function EditorShell({
   project,
   templates,
-  allowedSlugs,
   planActive,
   planName,
   planStatus,
+  serverNowMs,
+  initialTab = "content",
+  justPaid = false,
+  autoPublish = false,
 }: {
   project: EditorProject;
   templates: TemplateDef[];
-  allowedSlugs: string[];
   planActive: boolean;
   planName: string;
   planStatus: "none" | "active" | "expired" | "cancelled";
+  serverNowMs: number;
+  initialTab?: TabKey;
+  justPaid?: boolean;
+  autoPublish?: boolean;
 }) {
   const router = useRouter();
   const [content, setContent] = useState<SiteContent>(project.content);
@@ -54,8 +62,9 @@ export function EditorShell({
   const [events, setEvents] = useState<EditorEvent[]>(project.events);
   const [localAssets, setLocalAssets] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"draft" | "published">(project.status);
+  const [publishState, setPublishState] = useState<string>(project.publishState ?? "draft");
   const [slug, setSlug] = useState<string | null>(project.slug);
-  const [tab, setTab] = useState<TabKey>("content");
+  const [tab, setTab] = useState<TabKey>(initialTab);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "dirty" | "error">("saved");
   const [saveError, setSaveError] = useState("");
   const [lastSavedAt, setLastSavedAt] = useState(project.updatedAt ?? "");
@@ -248,6 +257,11 @@ export function EditorShell({
   }, [content, settings, events, albums, mediaUrls, project.id, project.occasionLabel, project.categorySlug]);
 
   const published = status === "published" && Boolean(slug);
+  const displayState = projectDisplayState({
+    status,
+    published_at: project.publishedAt ?? null,
+    publish_state: publishState,
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -268,10 +282,14 @@ export function EditorShell({
                 </h1>
                 <span
                   className={`rounded-full px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] ${
-                    published ? "bg-ink text-ivory" : "bg-cream text-gold-deep"
+                    displayState === "published"
+                      ? "bg-ink text-ivory"
+                      : displayState === "paid"
+                        ? "bg-[linear-gradient(100deg,#d9be7f,#c3a05b_45%,#9d7a38)] text-ink"
+                        : "bg-cream text-gold-deep"
                   }`}
                 >
-                  {published ? "Published" : "Draft"}
+                  {PUBLISH_STATE_LABELS[displayState]}
                 </span>
               </div>
               <p className="mt-0.5 text-[0.8rem] text-muted">
@@ -323,6 +341,10 @@ export function EditorShell({
             </button>
           </div>
         </div>
+
+        {displayState !== "published" && project.expiresAt ? (
+          <DraftExpiryNotice expiresAt={project.expiresAt} serverNowMs={serverNowMs} />
+        ) : null}
 
         {saveState === "error" && saveError ? (
           <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-[0.82rem] text-red-700">
@@ -376,7 +398,6 @@ export function EditorShell({
               settings={settings}
               templateSlug={templateSlug}
               templates={templates}
-              allowedSlugs={allowedSlugs}
               mediaUrls={mediaUrls}
               onChange={onSettingsChange}
               onTemplateChange={onTemplateChange}
@@ -407,9 +428,17 @@ export function EditorShell({
               planActive={planActive}
               planName={planName}
               planStatus={planStatus}
+              publishState={publishState}
+              expiresAt={project.expiresAt ?? null}
+              publishedAt={project.publishedAt ?? null}
+              serverNowMs={serverNowMs}
+              justPaid={justPaid}
+              autoPublish={autoPublish}
+              onBeforePublish={() => flushRef.current()}
               onStatusChange={(next) => {
                 setStatus(next.status);
                 setSlug(next.slug);
+                if (next.publishState) setPublishState(next.publishState);
                 router.refresh();
               }}
             />

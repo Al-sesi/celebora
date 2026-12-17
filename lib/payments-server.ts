@@ -178,6 +178,7 @@ export async function fulfillTransaction(
   }
 
   const granted = await grantEntitlement(claimed);
+  await markProjectPaid(claimed);
   if (claimed.discount_id) {
     try {
       const admin = createSupabaseAdminClient();
@@ -320,6 +321,23 @@ export async function applyRefund(reference: string, opts: { byAdmin?: { id: str
   return { ok: true };
 }
 
+/** Flags the draft that requested publication as paid. Never changes expires_at. */
+async function markProjectPaid(txn: TransactionRecord): Promise<void> {
+  if (!txn.project_id) return;
+  try {
+    const admin = createSupabaseAdminClient();
+    await admin
+      .from("projects")
+      .update({ publish_state: "paid" })
+      .eq("id", txn.project_id)
+      .eq("owner_id", txn.user_id)
+      .neq("status", "published")
+      .is("published_at", null);
+  } catch {
+    // The entitlement is already active; the publish gate re-checks it server-side.
+  }
+}
+
 /**
  * Activates the purchased package on the profile. Renewing the same package
  * extends from the current expiry; switching packages starts the new term now.
@@ -385,6 +403,7 @@ export async function fulfillFreeTransaction(txn: TransactionRecord): Promise<Fu
       : { ok: false, status: latest?.status ?? "pending", error: "This payment is already being processed." };
   }
   const granted = await grantEntitlement(claimed);
+  await markProjectPaid(claimed);
   if (claimed.discount_id) {
     try {
       const admin = createSupabaseAdminClient();

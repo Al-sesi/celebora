@@ -42,15 +42,9 @@ type Stage = "occasion" | "design";
 export function CreateFlow({
   stage,
   templates,
-  allowedSlugs,
-  requiredLabels,
-  unlockHref,
 }: {
   stage: Stage;
   templates: TemplateDef[];
-  allowedSlugs: string[];
-  requiredLabels: Record<string, string>;
-  unlockHref: string;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -102,8 +96,7 @@ export function CreateFlow({
     () => (draft.template ? templates.find((t) => t.slug === draft.template) ?? null : null),
     [draft.template, templates],
   );
-  const templateLocked = templateDef ? !allowedSlugs.includes(templateDef.slug) : false;
-  const canSkipDesign = Boolean(templateDef && !templateLocked);
+  const canSkipDesign = Boolean(templateDef);
   const complete = occasionIsComplete(choice, draft);
   const busy = submitting !== null;
 
@@ -195,11 +188,6 @@ export function CreateFlow({
       }
       savePendingProject(pendingFromSelection(result.id, selection));
       clearStoredDraft();
-      if (current.plan) {
-        const query = new URLSearchParams({ project: result.id, package: current.plan, next: `/dashboard/websites/${result.id}` });
-        router.push(`/dashboard/billing?${query.toString()}`);
-        return;
-      }
       router.push(`/create/${result.id}`);
     } catch {
       submittingRef.current = false;
@@ -272,15 +260,8 @@ export function CreateFlow({
           {templateDef ? (
             <DesignConfirmation
               template={templateDef}
-              locked={templateLocked}
-              lockLabel={requiredLabels[templateDef.slug] ?? "a higher package"}
-              unlockHref={unlockHref}
               changeHref={complete ? buildCreateHref("/create/design", draft) : undefined}
-              description={
-                templateLocked
-                  ? "This design is not part of your current package yet. Unlock it, or change to another design after choosing your occasion."
-                  : "This design will be used for your website. You won't need to pick it again."
-              }
+              description="This design will be used for your website. You won't need to pick it again."
             />
           ) : null}
 
@@ -448,17 +429,10 @@ export function CreateFlow({
           {templateDef ? (
             <DesignConfirmation
               template={templateDef}
-              locked={templateLocked}
-              lockLabel={requiredLabels[templateDef.slug] ?? "a higher package"}
-              unlockHref={unlockHref}
-              description={
-                templateLocked
-                  ? "This design is not part of your current package yet. Unlock it, or pick another design below."
-                  : "Your chosen design carries over. Continue to details, or pick a different design below."
-              }
+              description="Your chosen design carries over. Continue to details, or pick a different design below."
               continuing={submitting === templateDef.slug}
               continueDisabled={busy || !complete}
-              onContinue={templateLocked ? undefined : () => void startProject(templateDef.slug, draft)}
+              onContinue={() => void startProject(templateDef.slug, draft)}
             />
           ) : null}
 
@@ -487,7 +461,6 @@ export function CreateFlow({
               {categoryTemplates.map((template) => {
                 const cardBusy = submitting === template.slug;
                 const selected = draft.template === template.slug;
-                const locked = !allowedSlugs.includes(template.slug);
                 return (
                   <article
                     key={template.slug}
@@ -500,12 +473,7 @@ export function CreateFlow({
                       <span className="absolute left-3 top-3 rounded-full bg-ivory/95 px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-gold-deep">
                         {template.style}
                       </span>
-                      {locked ? (
-                        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-ink/90 px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ivory">
-                          <Icon name="lock" size={11} />
-                          {requiredLabels[template.slug] ?? "Higher package"}
-                        </span>
-                      ) : selected ? (
+                      {selected ? (
                         <span className="absolute right-3 top-3 rounded-full bg-ink px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ivory">
                           Selected
                         </span>
@@ -537,35 +505,25 @@ export function CreateFlow({
                           <Icon name="eye" size={14} />
                           Preview
                         </Link>
-                        {locked ? (
-                          <Link
-                            href={unlockHref}
-                            className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-[0.82rem] font-medium text-ivory transition hover:bg-charcoal"
-                          >
-                            <Icon name="lock" size={13} />
-                            Unlock templates
-                          </Link>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void startProject(template.slug, draft)}
-                            disabled={busy}
-                            aria-busy={cardBusy}
-                            className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-[0.82rem] font-medium text-ivory transition hover:bg-charcoal disabled:opacity-50"
-                          >
-                            {cardBusy ? (
-                              <>
-                                Creating…
-                                <span aria-hidden className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                              </>
-                            ) : (
-                              <>
-                                Use this template
-                                <Icon name="arrow-right" size={14} />
-                              </>
-                            )}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => void startProject(template.slug, draft)}
+                          disabled={busy}
+                          aria-busy={cardBusy}
+                          className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-[0.82rem] font-medium text-ivory transition hover:bg-charcoal disabled:opacity-50"
+                        >
+                          {cardBusy ? (
+                            <>
+                              Creating…
+                              <span aria-hidden className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            </>
+                          ) : (
+                            <>
+                              Use this template
+                              <Icon name="arrow-right" size={14} />
+                            </>
+                          )}
+                        </button>
                       </div>
                     </div>
                   </article>
@@ -581,9 +539,6 @@ export function CreateFlow({
 
 function DesignConfirmation({
   template,
-  locked,
-  lockLabel,
-  unlockHref,
   description,
   changeHref,
   onContinue,
@@ -591,9 +546,6 @@ function DesignConfirmation({
   continueDisabled = false,
 }: {
   template: TemplateDef;
-  locked: boolean;
-  lockLabel: string;
-  unlockHref: string;
   description: string;
   changeHref?: string;
   onContinue?: () => void;
@@ -607,27 +559,16 @@ function DesignConfirmation({
       </div>
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-gold-deep">
-          <Icon name={locked ? "lock" : "check-circle"} size={13} />
-          {locked ? "Selected design · locked" : "Selected design"}
+          <Icon name="check-circle" size={13} />
+          Selected design
         </p>
         <p className="mt-1 font-display text-[1.35rem] leading-tight text-ink">
           {template.name}
           <span className="ml-2 font-sans text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted">{template.style}</span>
         </p>
-        <p className="mt-1 text-[0.84rem] leading-relaxed text-muted">
-          {locked ? `Included with ${lockLabel}. ${description}` : description}
-        </p>
+        <p className="mt-1 text-[0.84rem] leading-relaxed text-muted">{description}</p>
       </div>
       <div className="flex flex-col gap-2.5 sm:shrink-0 sm:flex-row sm:items-center">
-        {locked ? (
-          <Link
-            href={unlockHref}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-[0.82rem] font-medium text-ivory transition hover:bg-charcoal"
-          >
-            <Icon name="lock" size={13} />
-            Unlock templates
-          </Link>
-        ) : null}
         {onContinue ? (
           <button
             type="button"

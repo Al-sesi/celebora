@@ -44,12 +44,17 @@ async function DetailsLoader({ params }: { params: Promise<{ id: string }> }) {
     heroImageUrl = signed[heroImageUrl] ?? "";
   }
 
+  // eslint-disable-next-line react-hooks/purity
+  const serverNowMs = Date.now();
   const data: DetailsProject = {
     id: project.id,
     categorySlug: project.occasion_category,
     occasionLabel: projectOccasionName(project),
     templateName: getTemplate(project.template_slug).name,
     status: project.status,
+    expiresAt: project.expires_at ?? null,
+    publishedAt: project.published_at ?? null,
+    serverNowMs,
     content: project.content,
     heroImageUrl,
   };

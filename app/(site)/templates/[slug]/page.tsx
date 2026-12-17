@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { BrowserFrame } from "@/components/ui/BrowserFrame";
 import { TemplateGrid } from "@/components/site/TemplateGrid";
-import { getTemplateLock, requiredPackageNames } from "@/lib/entitlements";
+import { requiredPackageNames } from "@/lib/entitlements";
 import { listPackages } from "@/lib/packages-server";
 import { getCatalog, relatedCatalogTemplates, resolvePublicTemplate, toTemplateCard } from "@/lib/template-catalog";
 import { getSeoConfig } from "@/lib/seo-server";
@@ -200,25 +200,17 @@ async function TemplateDetail({ params }: { params: Promise<{ slug: string }> })
   );
 }
 
-async function TemplateActions({ slug }: { slug: string }) {
-  const lock = await getTemplateLock(slug, `/templates/${slug}`);
+function TemplateActions({ slug }: { slug: string }) {
   return (
     <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-      {lock.locked ? (
-        <Button href={lock.unlockHref} variant="gold" size="lg">
-          <Icon name="lock" size={17} />
-          Unlock templates
-        </Button>
-      ) : (
-        <Button href={`/create?template=${slug}`} variant="gold" size="lg">
-          Use this template
-          <Icon
-            name="arrow-right"
-            size={18}
-            className="transition-transform duration-300 group-hover:translate-x-1"
-          />
-        </Button>
-      )}
+      <Button href={`/create?template=${slug}`} variant="gold" size="lg">
+        Use this template
+        <Icon
+          name="arrow-right"
+          size={18}
+          className="transition-transform duration-300 group-hover:translate-x-1"
+        />
+      </Button>
       <Button href={`/template-preview/${slug}`} variant="outline" size="lg">
         <Icon name="eye" size={17} />
         Live preview

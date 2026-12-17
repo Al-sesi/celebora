@@ -76,6 +76,9 @@ async function Overview() {
       title,
       slug: project.slug,
       status: project.status,
+      publishState: project.publish_state ?? null,
+      publishedAt: project.published_at ?? null,
+      expiresAt: project.expires_at ?? null,
       occasionName:
         project.occasion_slug === "custom"
           ? project.custom_occasion || "Custom Occasion"
@@ -143,7 +146,7 @@ async function Overview() {
 
       {planState && usage ? <PlanStorageCard planState={planState} usage={usage} nowMs={nowMs} /> : null}
 
-      <ProjectsBoard projects={board} />
+      <ProjectsBoard projects={board} serverNowMs={nowMs} />
 
       <section className="rounded-[1.75rem] border border-line bg-white/80 p-5 sm:p-7">
         <div className="flex items-center justify-between gap-4">

@@ -1,8 +1,5 @@
 import { connection } from "next/server";
 import { CreateFlow } from "@/components/forms/CreateFlow";
-import { canUseTemplate, getEntitlementsForProfile, getEntitlementsForUser, requiredPackageNames } from "@/lib/entitlements";
-import { listPackages } from "@/lib/packages-server";
-import { getAuthUser } from "@/lib/supabase/server";
 import { catalogTemplateDef, getCatalog } from "@/lib/template-catalog";
 import type { TemplateDef } from "@/lib/templates";
 
@@ -29,26 +26,7 @@ export function CreateFlowSkeleton({ stage }: { stage: "occasion" | "design" }) 
 
 export async function CreateFlowLoader({ stage }: { stage: "occasion" | "design" }) {
   await connection();
-  const user = await getAuthUser();
-  const [catalog, entitlements] = await Promise.all([
-    getCatalog(),
-    user ? getEntitlementsForUser(user.id) : getEntitlementsForProfile({ plan: "none", plan_status: "none" }),
-  ]);
+  const catalog = await getCatalog();
   const templates: TemplateDef[] = catalog.map(catalogTemplateDef);
-  const allowedSlugs = catalog.filter((t) => canUseTemplate(entitlements, catalog, t.slug)).map((t) => t.slug);
-  const packages = await listPackages();
-  const requiredLabels = Object.fromEntries(
-    catalog
-      .filter((t) => t.packageSlugs.length > 0)
-      .map((t) => [t.slug, requiredPackageNames(t.packageSlugs, packages).join(" or ")]),
-  );
-  return (
-    <CreateFlow
-      stage={stage}
-      templates={templates}
-      allowedSlugs={allowedSlugs}
-      requiredLabels={requiredLabels}
-      unlockHref={user ? "/dashboard/billing" : "/pricing"}
-    />
-  );
+  return <CreateFlow stage={stage} templates={templates} />;
 }

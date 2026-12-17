@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { Field, Notice, Panel } from "@/components/editor/ui";
@@ -28,7 +27,6 @@ export function DesignTab({
   settings,
   templateSlug,
   templates,
-  allowedSlugs,
   mediaUrls,
   onChange,
   onTemplateChange,
@@ -38,15 +36,12 @@ export function DesignTab({
   settings: SiteSettings;
   templateSlug: string;
   templates: TemplateDef[];
-  allowedSlugs: string[];
   mediaUrls: Record<string, string>;
   onChange: (next: SiteSettings) => void;
   onTemplateChange: (slug: string) => void;
   onAsset: (path: string, url: string) => void;
 }) {
   const template = templates.find((t) => t.slug === templateSlug) ?? getTemplate(templateSlug);
-  const hasLocked = templates.some((item) => item.slug !== templateSlug && !allowedSlugs.includes(item.slug));
-  const unlockHref = `/dashboard/billing?next=${encodeURIComponent(`/dashboard/websites/${projectId}`)}`;
   const bgRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -84,62 +79,33 @@ export function DesignTab({
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {templates.map((item) => {
             const active = item.slug === templateSlug;
-            const locked = !active && !allowedSlugs.includes(item.slug);
-            const cardClass = `overflow-hidden rounded-[1.1rem] border text-left transition ${
-              active
-                ? "border-gold ring-2 ring-gold/30"
-                : locked
-                  ? "border-line opacity-75 hover:border-gold/60"
-                  : "border-line hover:border-gold/60"
-            }`;
-            const cardBody = (
-              <>
-                <div className="relative aspect-[16/10]">
-                  <SmartImage src={item.image} alt={item.name} className="h-full w-full" />
-                  {active ? (
-                    <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-ink text-ivory">
-                      <Icon name="check" size={12} />
-                    </span>
-                  ) : locked ? (
-                    <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-ink/85 text-ivory">
-                      <Icon name="lock" size={12} />
-                    </span>
-                  ) : null}
-                </div>
-                <div className="p-2.5">
-                  <p className="font-display text-[0.98rem] leading-tight text-ink">{item.name}</p>
-                  <p className="mt-0.5 text-[0.64rem] uppercase tracking-[0.12em] text-gold-deep">
-                    {locked ? "Unlock templates" : item.style}
-                  </p>
-                </div>
-              </>
-            );
-            return locked ? (
-              <Link key={item.slug} href={unlockHref} title={`Unlock ${item.name}`} className={cardClass}>
-                {cardBody}
-              </Link>
-            ) : (
+            return (
               <button
                 key={item.slug}
                 type="button"
                 onClick={() => onTemplateChange(item.slug)}
                 aria-pressed={active}
                 title={item.name}
-                className={cardClass}
+                className={`overflow-hidden rounded-[1.1rem] border text-left transition ${
+                  active ? "border-gold ring-2 ring-gold/30" : "border-line hover:border-gold/60"
+                }`}
               >
-                {cardBody}
+                <div className="relative aspect-[16/10]">
+                  <SmartImage src={item.image} alt={item.name} className="h-full w-full" />
+                  {active ? (
+                    <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-ink text-ivory">
+                      <Icon name="check" size={12} />
+                    </span>
+                  ) : null}
+                </div>
+                <div className="p-2.5">
+                  <p className="font-display text-[0.98rem] leading-tight text-ink">{item.name}</p>
+                  <p className="mt-0.5 text-[0.64rem] uppercase tracking-[0.12em] text-gold-deep">{item.style}</p>
+                </div>
               </button>
             );
           })}
         </div>
-        {hasLocked ? (
-          <p className="mt-3 text-[0.78rem] leading-relaxed text-muted">
-            Locked designs belong to our higher packages.{" "}
-            <Link href={unlockHref} className="font-medium text-ink underline underline-offset-4">
-              Unlock templates
-            </Link>
-          </p>
-        ) : null}
       </Panel>
 
       <Panel

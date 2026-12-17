@@ -23,6 +23,7 @@ Run these files in order, either by pasting each into **SQL Editor** or with
 9. `migrations/0009_seo_blog.sql` — blog posts, categories and SEO fields
 10. `migrations/0010_blog_seed.sql` — initial blog articles
 11. `migrations/0011_storage_limits.sql` — package storage allowances (Classic 5 GB, Premium 15 GB, Luxury 30 GB; 1 GB = 1,073,741,824 bytes), profile storage-warning dedupe columns, `storage_usage_for_owner(uuid)` / `storage_usage_by_owner()` usage RPCs (service_role only) and the `enforce_media_storage_quota` trigger on `storage.objects` that rejects uploads exceeding the owner's active package allowance (100 MB for accounts with no active package)
+12. `migrations/0012_drafts_and_publishing.sql` — free editing + publish-time payment + 14-day draft expiration: `publish_state`, `expires_at`, `publish_requested_at` and reminder marker columns on `projects`; `projects_draft_expiry_guard` trigger (drafts expire exactly `draftRetentionDays` after creation, the deadline is immutable and only the service role can publish); `draft_retention_days()` / `draft_storage_limit_bytes()` helpers reading `platform_settings`; `enforce_media_storage_quota` updated to use the admin-configured temporary draft allowance (`draftStorageLimitMb`, default 100 MB); backfill for existing rows (published sites stay exempt)
 
 All files are idempotent (`if not exists` / `drop … if exists`), so re-running them is safe.
 
@@ -146,6 +147,14 @@ Set `RESEND_API_KEY` (and optionally `EMAIL_FROM` or the sender in `/admin/setti
 - sends one `package_expiry` reminder per plan cycle to accounts expiring within 7 days, then stamps `plan_reminder_sent_at` (renewal resets it).
 
 Without `CRON_SECRET` the route returns 503; with a wrong/missing header it returns 401.
+
+`GET /api/cron/drafts` with the same header runs daily (`15 6 * * *` in `vercel.json`) and handles unpaid, unpublished drafts only — published and previously published websites are never selected:
+
+- sends `draft_expiring_3d` and `draft_expiring_24h` reminders once each (markers `draft_reminder_3d_sent_at` / `draft_reminder_24h_sent_at`);
+- permanently deletes expired drafts: removes the project's storage folders (`<owner>/<project>` and `<owner>/guest/<project>`), deletes the project row (cascade removes events, albums, media rows, RSVPs, analytics; transactions keep their record with `project_id` set to null), writes a `draft.expired_deleted` admin audit entry and sends `draft_expired`;
+- removes orphaned UUID project folders left in `media` without a matching project row.
+
+Cleanup is idempotent: if storage removal fails, the database row is kept so the next run retries. Because Vercel Hobby allows one cron fire per day, reminder delivery lands within roughly ±1 day of the 3-day / 24-hour marks.
 
 ## 10. Custom domains
 

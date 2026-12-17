@@ -159,6 +159,11 @@ export type Project = {
   custom_occasion: string | null;
   template_slug: string;
   status: ProjectStatus;
+  /** Publishing lifecycle: draft → awaiting_payment → paid → published, or unpublished. */
+  publish_state?: string | null;
+  /** Draft deletion deadline (creation + 14 days). Null for published / previously published websites. */
+  expires_at?: string | null;
+  publish_requested_at?: string | null;
   content: SiteContent;
   settings: SiteSettings;
   published_at: string | null;

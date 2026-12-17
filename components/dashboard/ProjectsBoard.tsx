@@ -5,14 +5,26 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { DraftExpiryNotice, useMonotonicNow } from "@/components/ui/DraftExpiry";
+import { PublishPaywall } from "@/components/editor/PublishPaywall";
 import { relativeTime } from "@/lib/format";
-import { deleteProject, duplicateProject, publishProject, unpublishProject } from "@/lib/actions/projects";
+import {
+  deleteProject,
+  duplicateProject,
+  publishProject,
+  unpublishProject,
+  type PublishPackageOption,
+} from "@/lib/actions/projects";
+import { PUBLISH_STATE_LABELS, draftRemaining, isExpiryExempt, projectDisplayState } from "@/lib/drafts";
 
 export type BoardProject = {
   id: string;
   title: string;
   slug: string | null;
   status: "draft" | "published";
+  publishState: string | null;
+  publishedAt: string | null;
+  expiresAt: string | null;
   occasionName: string;
   templateName: string;
   dateLabel: string | null;
@@ -22,12 +34,14 @@ export type BoardProject = {
 
 type Filter = "all" | "draft" | "published";
 
-export function ProjectsBoard({ projects }: { projects: BoardProject[] }) {
+export function ProjectsBoard({ projects, serverNowMs }: { projects: BoardProject[]; serverNowMs: number }) {
   const router = useRouter();
+  const nowMs = useMonotonicNow(serverNowMs);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [paywall, setPaywall] = useState<{ project: BoardProject; pkg: PublishPackageOption } | null>(null);
   const [, startTransition] = useTransition();
 
   const counts = useMemo(
@@ -71,6 +85,32 @@ export function ProjectsBoard({ projects }: { projects: BoardProject[] }) {
     if (!confirmed) return;
     void run(project.id, () => deleteProject({ id: project.id }));
   }
+
+  async function attemptPublish(project: BoardProject) {
+    setError("");
+    setBusyId(project.id);
+    const result = await publishProject({ id: project.id });
+    setBusyId(null);
+    if (result.ok) {
+      refresh();
+      return;
+    }
+    if (result.code === "payment_required" && result.requiredPackage) {
+      setPaywall({ project, pkg: result.requiredPackage });
+      return;
+    }
+    setError(result.error || "Something went wrong. Please try again.");
+  }
+
+  const expiringSoon = useMemo(
+    () =>
+      projects.filter((p) => {
+        if (isExpiryExempt({ status: p.status, published_at: p.publishedAt }) || !p.expiresAt) return false;
+        const remaining = draftRemaining(p.expiresAt, nowMs);
+        return Boolean(remaining && remaining.msLeft <= 3 * 24 * 60 * 60 * 1000);
+      }),
+    [projects, nowMs],
+  );
 
   const tabs: { key: Filter; label: string }[] = [
     { key: "all", label: `All (${counts.all})` },
@@ -127,6 +167,24 @@ export function ProjectsBoard({ projects }: { projects: BoardProject[] }) {
         </div>
       ) : null}
 
+      {expiringSoon.length > 0 ? (
+        <div
+          role="status"
+          className="mt-5 flex items-start gap-2.5 rounded-2xl border border-gold/50 bg-champagne/30 px-4 py-3 text-[0.84rem] leading-relaxed text-charcoal"
+        >
+          <Icon name="clock" size={15} className="mt-0.5 shrink-0 text-gold-deep" />
+          <p>
+            <span className="font-semibold">
+              {expiringSoon.length === 1 ? "1 draft expires within 3 days:" : `${expiringSoon.length} drafts expire within 3 days:`}
+            </span>{" "}
+            {expiringSoon
+              .map((p) => `${p.title} (${(draftRemaining(p.expiresAt, nowMs)?.shortLabel ?? "").toLowerCase()})`)
+              .join(", ")}
+            . Unpublished drafts are permanently deleted 14 days after they were created.
+          </p>
+        </div>
+      ) : null}
+
       {error ? (
         <p role="alert" className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[0.85rem] text-red-700">
           {error}
@@ -158,6 +216,11 @@ export function ProjectsBoard({ projects }: { projects: BoardProject[] }) {
         <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((project) => {
             const busy = busyId === project.id;
+            const displayState = projectDisplayState({
+              status: project.status,
+              published_at: project.publishedAt,
+              publish_state: project.publishState,
+            });
             return (
               <article
                 key={project.id}
@@ -179,10 +242,14 @@ export function ProjectsBoard({ projects }: { projects: BoardProject[] }) {
                   )}
                   <span
                     className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] shadow-[var(--shadow-soft)] ${
-                      project.status === "published" ? "bg-ink text-ivory" : "bg-ivory text-gold-deep"
+                      displayState === "published"
+                        ? "bg-ink text-ivory"
+                        : displayState === "paid"
+                          ? "bg-[linear-gradient(100deg,#d9be7f,#c3a05b_45%,#9d7a38)] text-ink"
+                          : "bg-ivory text-gold-deep"
                     }`}
                   >
-                    {project.status === "published" ? "Published" : "Draft"}
+                    {PUBLISH_STATE_LABELS[displayState]}
                   </span>
                 </Link>
 
@@ -207,6 +274,12 @@ export function ProjectsBoard({ projects }: { projects: BoardProject[] }) {
                     </p>
                   ) : null}
 
+                  {displayState !== "published" && project.expiresAt ? (
+                    <div className="mt-2">
+                      <DraftExpiryNotice expiresAt={project.expiresAt} serverNowMs={serverNowMs} compact />
+                    </div>
+                  ) : null}
+
                   <div className="mt-4 flex items-center gap-2 border-t border-line pt-4">
                     <Link
                       href={`/dashboard/websites/${project.id}`}
@@ -228,11 +301,9 @@ export function ProjectsBoard({ projects }: { projects: BoardProject[] }) {
                       icon={project.status === "published" ? "eye-off" : "globe"}
                       disabled={busy}
                       onClick={() =>
-                        void run(project.id, () =>
-                          project.status === "published"
-                            ? unpublishProject({ id: project.id })
-                            : publishProject({ id: project.id }),
-                        )
+                        project.status === "published"
+                          ? void run(project.id, () => unpublishProject({ id: project.id }))
+                          : void attemptPublish(project)
                       }
                     />
                     <IconAction
@@ -249,6 +320,20 @@ export function ProjectsBoard({ projects }: { projects: BoardProject[] }) {
           })}
         </div>
       )}
+
+      {paywall ? (
+        <PublishPaywall
+          pkg={paywall.pkg}
+          projectId={paywall.project.id}
+          serverNowMs={serverNowMs}
+          onClose={() => setPaywall(null)}
+          onPaid={async () => {
+            const project = paywall.project;
+            setPaywall(null);
+            await attemptPublish(project);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

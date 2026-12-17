@@ -2,7 +2,8 @@ import "server-only";
 
 import { normalizeRole, type AdminRole } from "@/lib/admin-permissions";
 import { entitlementsFromPlan, type Entitlements } from "@/lib/packages";
-import { listPackages } from "@/lib/packages-server";
+import { getPlatformSettings, listPackages } from "@/lib/packages-server";
+import { draftStorageLimitBytesFromMb } from "@/lib/drafts";
 import { countDiscountUses } from "@/lib/payments-server";
 import { isUuid } from "@/lib/projects-server";
 import { signStoragePaths } from "@/lib/public-site";
@@ -664,7 +665,7 @@ export async function getAdminStorageOverview(): Promise<AdminStorageOverview> {
   };
   try {
     const admin = createSupabaseAdminClient();
-    const [media, profilesRes, packages, auth, usageRes] = await Promise.all([
+    const [media, profilesRes, packages, auth, usageRes, settings] = await Promise.all([
       fetchAllMediaLite(),
       admin
         .from("profiles")
@@ -674,7 +675,9 @@ export async function getAdminStorageOverview(): Promise<AdminStorageOverview> {
       authUserMap(),
       // Actual stored bytes per owner, straight from Supabase Storage (includes avatars, covers, event photos and thumbnails).
       Promise.resolve(admin.rpc("storage_usage_by_owner")).catch(() => ({ data: null, error: true })),
+      getPlatformSettings(),
     ]);
+    const draftLimitBytes = draftStorageLimitBytesFromMb(settings.draftStorageLimitMb);
 
     const storageUsage = usageRes && !usageRes.error ? parseOwnerStorageUsage(usageRes.data) : null;
 
@@ -739,7 +742,7 @@ export async function getAdminStorageOverview(): Promise<AdminStorageOverview> {
       const used = usage.imageBytes + usage.videoBytes + usage.otherBytes;
       if (used === 0) continue;
       const entitlements: Entitlements = entitlementsFromPlan(profile, packages);
-      const limit = entitlements.storageLimitBytes;
+      const limit = entitlements.active ? entitlements.storageLimitBytes : draftLimitBytes;
       perUser.push({
         userId,
         name: profile.name,

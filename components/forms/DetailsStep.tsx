@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { WizardProgress } from "@/components/forms/WizardProgress";
+import { DraftExpiryNotice } from "@/components/ui/DraftExpiry";
 import { getOccasionCategory, contentFieldLabel } from "@/lib/occasions";
 import { saveProject } from "@/lib/actions/projects";
 import { prepareImage } from "@/lib/image-client";
@@ -17,6 +18,9 @@ export type DetailsProject = {
   occasionLabel: string;
   templateName: string;
   status: "draft" | "published";
+  expiresAt?: string | null;
+  publishedAt?: string | null;
+  serverNowMs: number;
   content: SiteContent;
   heroImageUrl: string;
 };
@@ -153,6 +157,13 @@ export function DetailsStep({ project }: { project: DetailsProject }) {
           </p>
         </div>
       </header>
+
+      {project.status !== "published" && project.expiresAt ? (
+        <DraftExpiryNotice
+          expiresAt={project.expiresAt}
+          serverNowMs={project.serverNowMs}
+        />
+      ) : null}
 
       {error ? (
         <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[0.88rem] text-red-700">

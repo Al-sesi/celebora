@@ -10,6 +10,9 @@ const KEYS: EmailTemplateKey[] = [
   "guest_contribution",
   "storage_warning",
   "package_expiry",
+  "draft_expiring_3d",
+  "draft_expiring_24h",
+  "draft_expired",
 ];
 
 const DATA: Record<EmailTemplateKey, Record<string, unknown>> = {
@@ -21,6 +24,9 @@ const DATA: Record<EmailTemplateKey, Record<string, unknown>> = {
   guest_contribution: { name: "Ada", guestName: "Bola", title: "Ada & Tobi", count: 3, projectId: "p1" },
   storage_warning: { name: "Ada", percent: 92, used: "4.6 GB", limit: "5 GB", remaining: "400 MB", packageName: "Classic" },
   package_expiry: { name: "Ada", packageName: "Premium", expiresAt: "2027-01-01T00:00:00Z", daysLeft: 7 },
+  draft_expiring_3d: { name: "Ada", title: "Ada & Tobi", expiresAt: "2027-01-01T00:00:00Z", projectId: "p1", daysLeft: 3 },
+  draft_expiring_24h: { name: "Ada", title: "Ada & Tobi", expiresAt: "2027-01-01T00:00:00Z", projectId: "p1", hoursLeft: 24 },
+  draft_expired: { name: "Ada", title: "Ada & Tobi", expiresAt: "2027-01-01T00:00:00Z", projectId: "p1" },
 };
 
 beforeAll(() => {

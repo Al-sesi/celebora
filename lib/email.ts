@@ -17,6 +17,9 @@ const PREF_KEY: Record<EmailTemplateKey, keyof PlatformSettings["emailNotificati
   guest_contribution: "guestContribution",
   storage_warning: "storageWarning",
   package_expiry: "packageExpiry",
+  draft_expiring_3d: "draftExpiring3d",
+  draft_expiring_24h: "draftExpiring24h",
+  draft_expired: "draftExpired",
 };
 
 export type EmailResult =

@@ -7,7 +7,11 @@ import { normaliseContent, occasionLabel, isOccasionCategorySlug, getOccasionCat
 import { defaultSettingsFor } from "@/lib/templates";
 import { buildDefaultContent } from "@/lib/demo";
 import { logActivity } from "@/lib/analytics-server";
-import { canUseTemplate, getEntitlementsForUser } from "@/lib/entitlements";
+import { getEntitlementsForUser } from "@/lib/entitlements";
+import { canPublishTemplateWithPlan } from "@/lib/publish-access";
+import { getPlatformSettings, listPackages } from "@/lib/packages-server";
+import { getActivePromotionForPackage } from "@/lib/promotions-server";
+import type { PublicPromotionPrice } from "@/lib/promotions";
 import { sendEmail } from "@/lib/email";
 import { getSiteUrl } from "@/lib/supabase/env";
 import { getCatalog } from "@/lib/template-catalog";
@@ -20,7 +24,29 @@ async function suspendedOwnerError(): Promise<string | null> {
   return session?.profile.suspended_at ? "This account is suspended. Please contact support." : null;
 }
 
-export type ProjectActionResult = { ok: boolean; error?: string; id?: string; slug?: string; reused?: boolean };
+export type PublishPackageOption = {
+  slug: string;
+  name: string;
+  tagline: string;
+  description: string;
+  features: string[];
+  storageLimitBytes: number;
+  priceMinor: number;
+  currency: string;
+  billingNote: string;
+  promo: PublicPromotionPrice | null;
+};
+
+export type ProjectActionResult = {
+  ok: boolean;
+  error?: string;
+  id?: string;
+  slug?: string;
+  reused?: boolean;
+  /** Set when publishing requires a verified package; the UI shows the payment popup. */
+  code?: "payment_required";
+  requiredPackage?: PublishPackageOption;
+};
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
@@ -98,10 +124,6 @@ export async function createProjectDraft(input: {
   const catalog = await getCatalog();
   const template = catalog.find((t) => t.slug === input.templateSlug);
   if (!template) return { ok: false, error: "Please choose a template." };
-  const entitlements = await getEntitlementsForUser(user.id);
-  if (!canUseTemplate(entitlements, catalog, template.slug)) {
-    return { ok: false, error: "That design is locked. Unlock templates with a higher package to use it." };
-  }
 
   const customOccasion = String(input.customOccasion ?? "").trim().slice(0, 60);
   if (occasionSlug === "custom" && customOccasion.length < 2) {
@@ -269,13 +291,7 @@ export async function saveProject(input: {
     if (typeof input.templateSlug === "string" && /^[a-z0-9-]{2,60}$/.test(input.templateSlug) && input.templateSlug !== existing.template_slug) {
       const catalog = await getCatalog();
       const template = catalog.find((t) => t.slug === input.templateSlug);
-      if (template) {
-        const entitlements = await getEntitlementsForUser(user.id);
-        if (!canUseTemplate(entitlements, catalog, template.slug)) {
-          return { ok: false, error: "That design is locked. Unlock templates with a higher package to use it." };
-        }
-        patch.template_slug = template.slug;
-      }
+      if (template) patch.template_slug = template.slug;
     }
 
     if (Object.keys(patch).length === 0) return { ok: true, updatedAt: existing.updated_at };
@@ -304,10 +320,6 @@ export async function publishProject(input: { id: string; slug?: string }): Prom
   if (!existing || existing.owner_id !== user.id) return { ok: false, error: "Website not found." };
   const suspended = await suspendedOwnerError();
   if (suspended) return { ok: false, error: suspended };
-  const entitlements = await getEntitlementsForUser(user.id);
-  if (!entitlements.active) {
-    return { ok: false, error: "Choose a package to publish your website. Your drafts are kept safe until you do." };
-  }
 
   const c = existing.content;
   if (!c.title.trim() && !c.hostName.trim() && !c.brideName.trim() && !c.groomName.trim()) {
@@ -332,17 +344,89 @@ export async function publishProject(input: { id: string; slug?: string }): Prom
       slug = await uniqueSlugFromTitle(c.title || c.hostName || fallback, fallback);
     }
 
-    const supabase = await createSupabaseServerClient();
-    const { error } = await supabase
+    const admin = createSupabaseAdminClient();
+
+    // Already live: keep it live (idempotent) and only apply a link change.
+    if (existing.status === "published") {
+      if (slug !== existing.slug) {
+        const { error } = await admin.from("projects").update({ slug }).eq("id", existing.id).eq("owner_id", user.id);
+        if (error) return { ok: false, error: "Your link could not be updated. Please try again." };
+      }
+      return { ok: true, slug, id: existing.id };
+    }
+
+    // Publishing gate: a verified package covering the selected design is
+    // required unless the administrator has turned the requirement off.
+    // Enforced here on the server; the database guard blocks direct bypasses.
+    const [entitlements, packages, settings, catalog] = await Promise.all([
+      getEntitlementsForUser(user.id),
+      listPackages(),
+      getPlatformSettings(),
+      getCatalog({ includeInactive: true }),
+    ]);
+    const template = catalog.find((t) => t.slug === existing.template_slug);
+    const capability = canPublishTemplateWithPlan(
+      { active: entitlements.active, planSlug: entitlements.planSlug },
+      template ? { packages: template.packageSlugs } : null,
+      packages,
+    );
+    const requiresPayment = settings.publishRequiresPayment !== false;
+    if (requiresPayment && !capability.ok) {
+      if (!existing.published_at) {
+        // Publication was requested but payment is still pending. The database
+        // guard keeps expires_at untouched: paying never extends the 14-day clock.
+        await admin
+          .from("projects")
+          .update({ publish_state: "awaiting_payment", publish_requested_at: new Date().toISOString() })
+          .eq("id", existing.id)
+          .eq("owner_id", user.id)
+          .neq("status", "published")
+          .is("published_at", null);
+      }
+      const required = packages.find((p) => p.slug === capability.requiredSlug) ?? null;
+      if (!required) {
+        return { ok: false, error: "Publishing is not available right now. Please try again later." };
+      }
+      let promo: PublicPromotionPrice | null = null;
+      try {
+        promo = await getActivePromotionForPackage(required);
+      } catch {
+        promo = null;
+      }
+      return {
+        ok: false,
+        code: "payment_required",
+        error: `Publishing this design requires the ${required.name} package.`,
+        requiredPackage: {
+          slug: required.slug,
+          name: required.name,
+          tagline: required.tagline,
+          description: required.description,
+          features: Array.isArray(required.features) ? required.features : [],
+          storageLimitBytes: required.storage_limit_bytes,
+          priceMinor: required.price_minor,
+          currency: required.currency,
+          billingNote: required.billing_note,
+          promo,
+        },
+      };
+    }
+
+    // Publish via the service role so the database guard can reject any
+    // client that tries to set status = 'published' on its own.
+    const { error } = await admin
       .from("projects")
       .update({
         slug,
         status: "published",
+        publish_state: "published",
         published_at: existing.published_at ?? new Date().toISOString(),
         title: existing.title || c.title || "My Celebration",
+        expires_at: null,
       })
       .eq("id", existing.id)
-      .eq("owner_id", user.id);
+      .eq("owner_id", user.id)
+      .neq("status", "published");
     if (error) return { ok: false, error: "Your website could not be published. Please try again." };
     await logActivity(user.id, "published", `Published "${existing.title}" at /w/${slug}`, existing.id);
     try {
@@ -372,11 +456,12 @@ export async function unpublishProject(input: { id: string }): Promise<ProjectAc
   if (!user) return { ok: false, error: "Please sign in again." };
   const existing = await getOwnerProject(input.id);
   if (!existing || existing.owner_id !== user.id) return { ok: false, error: "Website not found." };
+  if (existing.status !== "published") return { ok: true, id: existing.id };
   try {
-    const supabase = await createSupabaseServerClient();
-    const { error } = await supabase
+    const admin = createSupabaseAdminClient();
+    const { error } = await admin
       .from("projects")
-      .update({ status: "draft" })
+      .update({ status: "draft", publish_state: "unpublished" })
       .eq("id", existing.id)
       .eq("owner_id", user.id);
     if (error) return { ok: false, error: "Your website could not be unpublished. Please try again." };
@@ -552,16 +637,20 @@ export async function saveEvents(input: {
   if (!existing || existing.owner_id !== user.id) return { ok: false, error: "Website not found." };
   if (!Array.isArray(input.events)) return { ok: false, error: "Invalid schedule." };
   if (input.events.length > 30) return { ok: false, error: "You can add up to 30 events." };
-  const entitlements = await getEntitlementsForUser(user.id);
-  const maxEvents = Math.max(1, entitlements.maxEvents || 1);
-  if (input.events.length > maxEvents) {
-    return {
-      ok: false,
-      error:
-        maxEvents === 1
-          ? "Your current package includes 1 schedule event. Upgrade your package to add more."
-          : `Your current package includes up to ${maxEvents} schedule events. Upgrade your package to add more.`,
-    };
+  // Drafts can be edited freely on any design; the package schedule allowance
+  // only applies once a website is live.
+  if (existing.status === "published") {
+    const entitlements = await getEntitlementsForUser(user.id);
+    const maxEvents = Math.max(1, entitlements.maxEvents || 1);
+    if (input.events.length > maxEvents) {
+      return {
+        ok: false,
+        error:
+          maxEvents === 1
+            ? "Your current package includes 1 schedule event. Upgrade your package to add more."
+            : `Your current package includes up to ${maxEvents} schedule events. Upgrade your package to add more.`,
+      };
+    }
   }
 
   const rows = [];

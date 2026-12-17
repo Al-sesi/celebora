@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { CopyLinkButton } from "@/components/templates/CopyLink";
+import { DraftExpiryNotice } from "@/components/ui/DraftExpiry";
+import { PublishPaywall } from "@/components/editor/PublishPaywall";
 import { Field, MiniButton, Notice } from "@/components/editor/ui";
-import { checkSlugAvailability, changeSlug, publishProject, unpublishProject } from "@/lib/actions/projects";
+import { checkSlugAvailability, changeSlug, publishProject, unpublishProject, type PublishPackageOption } from "@/lib/actions/projects";
+import { PUBLISH_STATE_LABELS, projectDisplayState } from "@/lib/drafts";
 import { slugify } from "@/lib/slug";
 import { siteConfig } from "@/lib/site";
 
@@ -16,6 +19,13 @@ export function PublishTab({
   planActive,
   planName,
   planStatus,
+  publishState = "draft",
+  expiresAt = null,
+  publishedAt = null,
+  serverNowMs,
+  justPaid = false,
+  autoPublish = false,
+  onBeforePublish,
   onStatusChange,
 }: {
   projectId: string;
@@ -25,7 +35,14 @@ export function PublishTab({
   planActive: boolean;
   planName: string;
   planStatus: "none" | "active" | "expired" | "cancelled";
-  onStatusChange: (next: { status: "draft" | "published"; slug: string | null }) => void;
+  publishState?: string;
+  expiresAt?: string | null;
+  publishedAt?: string | null;
+  serverNowMs: number;
+  justPaid?: boolean;
+  autoPublish?: boolean;
+  onBeforePublish: () => Promise<void>;
+  onStatusChange: (next: { status: "draft" | "published"; slug: string | null; publishState?: string }) => void;
 }) {
   const [slugInput, setSlugInput] = useState(slug ?? "");
   const [lastSlug, setLastSlug] = useState(slug);
@@ -33,8 +50,10 @@ export function PublishTab({
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState<"" | "publish" | "unpublish" | "link">("");
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [paywall, setPaywall] = useState<PublishPackageOption | null>(null);
   const [origin, setOrigin] = useState("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoRef = useRef(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setOrigin(window.location.origin), 0);
@@ -48,6 +67,7 @@ export function PublishTab({
 
   const published = status === "published" && Boolean(slug);
   const publicUrl = published && slug ? `${origin}/w/${slug}` : "";
+  const displayState = projectDisplayState({ status, published_at: publishedAt, publish_state: publishState });
 
   function scheduleCheck(value: string) {
     setSlugInput(value);
@@ -66,22 +86,48 @@ export function PublishTab({
     }, 450);
   }
 
-  async function handlePublish() {
+  async function runPublish(overrideSlug?: string) {
     setNotice(null);
+    setBusy("publish");
+    try {
+      await onBeforePublish();
+      const result = await publishProject({ id: projectId, slug: (overrideSlug ?? slugInput).trim() || undefined });
+      setBusy("");
+      if (result.code === "payment_required" && result.requiredPackage) {
+        setPaywall(result.requiredPackage);
+        if (!publishedAt && publishState !== "awaiting_payment") {
+          onStatusChange({ status, slug, publishState: "awaiting_payment" });
+        }
+        return;
+      }
+      if (!result.ok || !result.slug) {
+        setNotice({ ok: false, text: result.error || "Your website could not be published. Please try again." });
+        return;
+      }
+      setPaywall(null);
+      onStatusChange({ status: "published", slug: result.slug, publishState: "published" });
+      setNotice({ ok: true, text: `Your website is live at /w/${result.slug}` });
+    } catch {
+      setBusy("");
+      setNotice({ ok: false, text: "Your website could not be published right now. Please try again." });
+    }
+  }
+
+  async function handlePublish() {
     if (check && check.available === false) {
       setNotice({ ok: false, text: check.message });
       return;
     }
-    setBusy("publish");
-    const result = await publishProject({ id: projectId, slug: slugInput.trim() || undefined });
-    setBusy("");
-    if (!result.ok || !result.slug) {
-      setNotice({ ok: false, text: result.error || "Your website could not be published. Please try again." });
-      return;
-    }
-    onStatusChange({ status: "published", slug: result.slug });
-    setNotice({ ok: true, text: `Your website is live at /w/${result.slug}` });
+    await runPublish();
   }
+
+  // Returning from a verified checkout: publish straight away.
+  useEffect(() => {
+    if (!autoPublish || autoRef.current) return;
+    autoRef.current = true;
+    void runPublish(slug ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPublish]);
 
   async function handleUnpublish() {
     setNotice(null);
@@ -92,7 +138,7 @@ export function PublishTab({
       setNotice({ ok: false, text: result.error || "Your website could not be unpublished." });
       return;
     }
-    onStatusChange({ status: "draft", slug });
+    onStatusChange({ status: "draft", slug, publishState: "unpublished" });
     setNotice({ ok: true, text: "Moved back to drafts. Your link is reserved and can be republished any time." });
   }
 
@@ -116,34 +162,22 @@ export function PublishTab({
   const suggested = slugify(title) || "my-celebration";
   const slugChanged = published ? slugify(slugInput) !== slug : false;
   const billingHref = `/dashboard/billing?project=${projectId}&next=${encodeURIComponent(`/dashboard/websites/${projectId}`)}`;
+  const stateBadge =
+    displayState === "published"
+      ? "bg-ink text-ivory"
+      : displayState === "paid"
+        ? "bg-[linear-gradient(100deg,#d9be7f,#c3a05b_45%,#9d7a38)] text-ink"
+        : "bg-cream text-gold-deep";
 
   return (
     <div className="flex flex-col gap-4">
       {notice ? <Notice ok={notice.ok} text={notice.text} /> : null}
 
-      {!planActive && !published ? (
-        <section className="rounded-[1.4rem] border border-gold/50 bg-blush-soft p-5">
-          <div className="flex items-start gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-ivory">
-              <Icon name="lock" size={16} />
-            </span>
-            <div className="min-w-0">
-              <h3 className="font-display text-[1.15rem] leading-tight text-ink">Choose a package to publish</h3>
-              <p className="mt-1 text-[0.84rem] leading-relaxed text-charcoal/80">
-                You can design and save this website as a draft for free. Publishing goes live once a package is active on your
-                account.
-              </p>
-              <a
-                href={billingHref}
-                className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[0.8rem] font-medium text-ivory transition hover:bg-charcoal"
-              >
-                <Icon name="star" size={14} />
-                View packages
-              </a>
-            </div>
-          </div>
-        </section>
+      {justPaid && displayState !== "published" ? (
+        <Notice ok text="Payment verified — your package is active. Finish publishing your website below." />
       ) : null}
+
+      {!published && expiresAt ? <DraftExpiryNotice expiresAt={expiresAt} serverNowMs={serverNowMs} /> : null}
 
       {!planActive && published && (planStatus === "expired" || planStatus === "cancelled") ? (
         <section className="rounded-[1.4rem] border border-gold/50 bg-blush-soft p-5">
@@ -177,15 +211,11 @@ export function PublishTab({
             <p className="mt-1 text-[0.82rem] text-muted">
               {published
                 ? "Your website is live. Every change you save appears straight away."
-                : "Save as a draft for as long as you like. Publish when you are ready to share."}
+                : "Edit freely and save as often as you like. Publishing needs the package that matches your design."}
             </p>
           </div>
-          <span
-            className={`rounded-full px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em] ${
-              published ? "bg-ink text-ivory" : "bg-cream text-gold-deep"
-            }`}
-          >
-            {published ? "Published" : "Draft"}
+          <span className={`rounded-full px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em] ${stateBadge}`}>
+            {PUBLISH_STATE_LABELS[displayState]}
           </span>
         </div>
 
@@ -260,20 +290,10 @@ export function PublishTab({
 
           <div className="flex flex-wrap gap-2.5">
             {!published ? (
-              planActive ? (
-                <MiniButton tone="gold" onClick={() => void handlePublish()} disabled={busy !== "" || checking}>
-                  <Icon name="globe" size={15} />
-                  {busy === "publish" ? "Publishing…" : "Publish website"}
-                </MiniButton>
-              ) : (
-                <a
-                  href={billingHref}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[linear-gradient(100deg,#d9be7f,#c3a05b_45%,#9d7a38)] px-4 py-2 text-[0.8rem] font-medium text-ink shadow-[var(--shadow-gold)] transition hover:brightness-[1.04]"
-                >
-                  <Icon name="star" size={15} />
-                  Choose a package
-                </a>
-              )
+              <MiniButton tone="gold" onClick={() => void handlePublish()} disabled={busy !== "" || checking}>
+                <Icon name="globe" size={15} />
+                {busy === "publish" ? "Publishing…" : "Publish website"}
+              </MiniButton>
             ) : (
               <>
                 {slugChanged ? (
@@ -322,6 +342,19 @@ export function PublishTab({
           <li className="flex items-start gap-2"><Icon name="check" size={14} className="mt-0.5 shrink-0 text-gold-deep" /> After the main event date, the website automatically shifts to a memories experience with your thank-you note.</li>
         </ul>
       </section>
+
+      {paywall ? (
+        <PublishPaywall
+          pkg={paywall}
+          projectId={projectId}
+          serverNowMs={serverNowMs}
+          onClose={() => setPaywall(null)}
+          onPaid={async () => {
+            setPaywall(null);
+            await runPublish();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

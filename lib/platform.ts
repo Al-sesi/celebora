@@ -1,4 +1,11 @@
 import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES, isCurrencyCode } from "@/lib/currencies";
+import {
+  DRAFT_MAX_RETENTION_DAYS,
+  DRAFT_RETENTION_DAYS,
+  DRAFT_STORAGE_LIMIT_MB_DEFAULT,
+  DRAFT_STORAGE_LIMIT_MB_MAX,
+  DRAFT_STORAGE_LIMIT_MB_MIN,
+} from "@/lib/drafts";
 
 export type PlatformSettings = {
   platformName: string;
@@ -22,9 +29,18 @@ export type PlatformSettings = {
     guestContribution: boolean;
     storageWarning: boolean;
     packageExpiry: boolean;
+    draftExpiring3d: boolean;
+    draftExpiring24h: boolean;
+    draftExpired: boolean;
   };
   customDomainTarget: string;
   hostingNote: string;
+  /** Unpaid, unpublished drafts are permanently deleted after this many days (1–14). */
+  draftRetentionDays: number;
+  /** Temporary upload allowance for accounts without an active package, in MB. */
+  draftStorageLimitMb: number;
+  /** When on, publishing requires a verified package covering the chosen design. */
+  publishRequiresPayment: boolean;
 };
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
@@ -51,17 +67,23 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     guestContribution: true,
     storageWarning: true,
     packageExpiry: true,
+    draftExpiring3d: true,
+    draftExpiring24h: true,
+    draftExpired: true,
   },
   customDomainTarget: "cname.vercel-dns.com",
   hostingNote:
     "Websites stay online for the hosting period included in the package. When a package lapses, published websites remain readable while RSVP and uploads pause until the package is renewed.",
+  draftRetentionDays: DRAFT_RETENTION_DAYS,
+  draftStorageLimitMb: DRAFT_STORAGE_LIMIT_MB_DEFAULT,
+  publishRequiresPayment: true,
 };
 
 export const SETTINGS_KEY = "platform";
 
 export function readPlatformSettings(raw: unknown): PlatformSettings {
   const base = DEFAULT_PLATFORM_SETTINGS;
-  if (!raw || typeof raw !== "object") return { ...base };
+  if (!raw || typeof raw !== "object") return { ...base, emailNotifications: { ...base.emailNotifications } };
   const input = raw as Partial<PlatformSettings>;
   const notifications = { ...base.emailNotifications, ...(input.emailNotifications ?? {}) };
   const currencies = Array.isArray(input.supportedCurrencies)
@@ -92,9 +114,15 @@ export function readPlatformSettings(raw: unknown): PlatformSettings {
       guestContribution: notifications.guestContribution !== false,
       storageWarning: notifications.storageWarning !== false,
       packageExpiry: notifications.packageExpiry !== false,
+      draftExpiring3d: notifications.draftExpiring3d !== false,
+      draftExpiring24h: notifications.draftExpiring24h !== false,
+      draftExpired: notifications.draftExpired !== false,
     },
     customDomainTarget: str(input.customDomainTarget, base.customDomainTarget, 120),
     hostingNote: str(input.hostingNote, base.hostingNote, 500),
+    draftRetentionDays: intInRange(input.draftRetentionDays, base.draftRetentionDays, 1, DRAFT_MAX_RETENTION_DAYS),
+    draftStorageLimitMb: intInRange(input.draftStorageLimitMb, base.draftStorageLimitMb, DRAFT_STORAGE_LIMIT_MB_MIN, DRAFT_STORAGE_LIMIT_MB_MAX),
+    publishRequiresPayment: input.publishRequiresPayment !== false,
   };
 }
 
@@ -102,4 +130,10 @@ function str(value: unknown, fallback: string, max: number): string {
   if (typeof value !== "string") return fallback;
   const trimmed = value.trim();
   return trimmed ? trimmed.slice(0, max) : fallback;
+}
+
+function intInRange(value: unknown, fallback: number, min: number, max: number): number {
+  const num = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(num)));
 }

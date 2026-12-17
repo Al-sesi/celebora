@@ -71,6 +71,14 @@ export function normaliseSettings(input: unknown, categorySlug: string, template
   };
 }
 
+function normalisePublishState(row: Record<string, unknown>): string {
+  if (row.status === "published") return "published";
+  if (row.published_at) return "unpublished";
+  const value = typeof row.publish_state === "string" ? row.publish_state : "";
+  if (value === "awaiting_payment" || value === "paid" || value === "unpublished" || value === "draft") return value;
+  return "draft";
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function rowToProject(row: any): Project {
   const categorySlug = String(row.occasion_category ?? "other") as OccasionCategorySlug;
@@ -89,6 +97,9 @@ export function rowToProject(row: any): Project {
     custom_occasion: row.custom_occasion ?? null,
     template_slug: templateSlug,
     status: row.status === "published" ? "published" : "draft",
+    publish_state: normalisePublishState(row),
+    expires_at: row.expires_at ?? null,
+    publish_requested_at: row.publish_requested_at ?? null,
     content: normaliseContent(row.content),
     settings: normaliseSettings(
       { ...rawSettings, privacy: { ...rawPrivacy, searchIndexing: row.search_indexing !== false } },

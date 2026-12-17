@@ -19,6 +19,9 @@ export type EditorProject = {
   title: string;
   slug: string | null;
   status: "draft" | "published";
+  publishState?: string | null;
+  publishedAt?: string | null;
+  expiresAt?: string | null;
   updatedAt?: string | null;
   categorySlug: OccasionCategorySlug;
   occasionLabel: string;

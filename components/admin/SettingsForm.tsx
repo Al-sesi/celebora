@@ -18,6 +18,9 @@ const NOTIFICATION_FIELDS: { key: NotificationKey; label: string; hint: string }
   { key: "guestContribution", label: "Guest photo contribution", hint: "Alert to the host when a guest uploads media." },
   { key: "storageWarning", label: "Storage warning", hint: "Sent when an account nears its storage allowance." },
   { key: "packageExpiry", label: "Package expiry reminder", hint: "Reminder before a package hosting period ends." },
+  { key: "draftExpiring3d", label: "Draft expires in 3 days", hint: "Reminder when an unpublished draft has 3 days left." },
+  { key: "draftExpiring24h", label: "Draft expires in 24 hours", hint: "Final reminder before an unpublished draft is deleted." },
+  { key: "draftExpired", label: "Draft expired and deleted", hint: "Confirmation after an expired draft and its files are removed." },
 ];
 
 export function SettingsForm({ initial }: { initial: PlatformSettings }) {
@@ -34,6 +37,13 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
   function setNotification(key: NotificationKey, value: boolean) {
     setValues((prev) => ({ ...prev, emailNotifications: { ...prev.emailNotifications, [key]: value } }));
     setNotice(null);
+  }
+
+  function setInt(key: "draftRetentionDays" | "draftStorageLimitMb", raw: string, min: number, max: number) {
+    if (raw.trim() === "") return;
+    const n = Math.round(Number(raw));
+    if (!Number.isFinite(n)) return;
+    set(key, Math.min(max, Math.max(min, n)));
   }
 
   function toggleCurrency(code: string) {
@@ -171,6 +181,50 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
               hint={item.hint}
             />
           ))}
+        </div>
+      </Panel>
+
+      <Panel
+        title="Drafts & publishing"
+        description="Draft retention, temporary draft storage and the publishing payment requirement."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Draft retention (days)"
+            hint="How long unpaid, unpublished drafts are kept before permanent deletion. 1 to 14 days; 14 is the maximum."
+          >
+            <input
+              type="number"
+              min={1}
+              max={14}
+              step={1}
+              className={inputClass}
+              value={values.draftRetentionDays}
+              onChange={(e) => setInt("draftRetentionDays", e.target.value, 1, 14)}
+            />
+          </Field>
+          <Field
+            label="Draft storage limit (MB)"
+            hint="Temporary storage for accounts without an active package. 10 to 2048 MB; paid packages use their own allowance."
+          >
+            <input
+              type="number"
+              min={10}
+              max={2048}
+              step={10}
+              className={inputClass}
+              value={values.draftStorageLimitMb}
+              onChange={(e) => setInt("draftStorageLimitMb", e.target.value, 10, 2048)}
+            />
+          </Field>
+        </div>
+        <div className="mt-4">
+          <Toggle
+            checked={values.publishRequiresPayment}
+            onChange={(next) => set("publishRequiresPayment", next)}
+            label="Require a paid package before publishing"
+            hint="When on, publishing checks that the account holds the package matching the selected design. Editing stays free either way."
+          />
         </div>
       </Panel>
 

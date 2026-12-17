@@ -99,6 +99,12 @@ export async function getCatalog(opts: { includeInactive?: boolean } = {}): Prom
     const rawImage = typeof row.image_url === "string" ? row.image_url : "";
     const image = rawImage ? (isExternal(rawImage) ? rawImage : signed[rawImage] ?? base.image) : base.image;
     const categories = toCategories(row.categories) ?? base.categories;
+    const packageSlugs = (() => {
+      const rowPkgs = Array.isArray(row.package_slugs)
+        ? row.package_slugs.map((s) => String(s)).filter(Boolean)
+        : [];
+      return rowPkgs.length > 0 ? rowPkgs : (base.packages ?? []);
+    })();
     return {
       ...base,
       slug,
@@ -109,14 +115,10 @@ export async function getCatalog(opts: { includeInactive?: boolean } = {}): Prom
       image,
       accent: typeof row.accent === "string" && row.accent ? row.accent : base.accent,
       categories,
+      packages: packageSlugs,
       active: row.active !== false,
       featured: Boolean(row.featured),
-      packageSlugs: (() => {
-        const rowPkgs = Array.isArray(row.package_slugs)
-          ? row.package_slugs.map((s) => String(s)).filter(Boolean)
-          : [];
-        return rowPkgs.length > 0 ? rowPkgs : (base.packages ?? []);
-      })(),
+      packageSlugs,
       sortOrder: Number.isFinite(Number(row.sort_order)) ? Number(row.sort_order) : index + 1,
       baseSlug,
     };

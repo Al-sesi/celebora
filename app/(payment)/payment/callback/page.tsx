@@ -94,6 +94,10 @@ async function CallbackContent({ searchParams }: { searchParams: SearchParams })
   const amount = formatMoney(txn.amount_minor, txn.currency);
 
   if (status === "success") {
+    // A payment tied to a draft returns straight to the publish step.
+    if (txn.project_id) {
+      redirect(`/dashboard/websites/${txn.project_id}?publish=1&paid=1&autopublish=1`);
+    }
     return (
       <CallbackShell>
         <div className="overflow-hidden rounded-[1.75rem] border border-line bg-white shadow-[var(--shadow-card)]">
@@ -182,13 +186,24 @@ async function CallbackContent({ searchParams }: { searchParams: SearchParams })
           body={verifyNote || "Paystack has not confirmed this payment yet. We never activate a package before confirmation — this page will update once Paystack confirms, and you can also refresh it shortly."}
           reference={txn.reference}
           extra={
-            <a
-              href={`/payment/callback?reference=${encodeURIComponent(txn.reference)}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-[0.82rem] font-semibold text-ivory transition hover:bg-charcoal"
-            >
-              <Icon name="refresh" size={14} />
-              Check again
-            </a>
+            <>
+              {txn.project_id ? (
+                <Link
+                  href={`/dashboard/websites/${txn.project_id}?publish=1`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-5 py-2.5 text-[0.82rem] font-medium text-ink transition hover:border-ink"
+                >
+                  <Icon name="arrow-left" size={14} />
+                  Back to your saved draft
+                </Link>
+              ) : null}
+              <a
+                href={`/payment/callback?reference=${encodeURIComponent(txn.reference)}`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-[0.82rem] font-semibold text-ivory transition hover:bg-charcoal"
+              >
+                <Icon name="refresh" size={14} />
+                Check again
+              </a>
+            </>
           }
         />
       </CallbackShell>
@@ -217,12 +232,32 @@ async function CallbackContent({ searchParams }: { searchParams: SearchParams })
         reference={txn.reference}
         label={label}
         extra={
-          <Link
-            href="/dashboard/billing"
-            className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-[0.82rem] font-semibold text-ivory transition hover:bg-charcoal"
-          >
-            Try again
-          </Link>
+          <>
+            {txn.project_id ? (
+              <Link
+                href={`/dashboard/websites/${txn.project_id}?publish=1`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-[0.82rem] font-semibold text-ivory transition hover:bg-charcoal"
+              >
+                <Icon name="arrow-left" size={14} />
+                Back to your saved draft
+              </Link>
+            ) : (
+              <Link
+                href="/dashboard/billing"
+                className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-[0.82rem] font-semibold text-ivory transition hover:bg-charcoal"
+              >
+                Try again
+              </Link>
+            )}
+            {txn.project_id ? (
+              <Link
+                href="/dashboard/billing"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-5 py-2.5 text-[0.82rem] font-medium text-ink transition hover:border-ink"
+              >
+                Try again
+              </Link>
+            ) : null}
+          </>
         }
       />
     </CallbackShell>

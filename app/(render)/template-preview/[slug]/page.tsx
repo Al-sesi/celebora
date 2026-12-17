@@ -8,7 +8,6 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { Icon } from "@/components/ui/Icon";
 import { buildDemoSite } from "@/lib/demo";
-import { getTemplateLock } from "@/lib/entitlements";
 import { catalogTemplateDef, getCatalog } from "@/lib/template-catalog";
 import { getSeoConfig } from "@/lib/seo-server";
 import { breadcrumbJsonLd, seoMetadata } from "@/lib/seo";
@@ -47,7 +46,6 @@ async function TemplatePreview({ params }: { params: Promise<{ slug: string }> }
 
   const def = catalogTemplateDef(found);
   const data = buildDemoSite(found.baseSlug || found.slug);
-  const lock = await getTemplateLock(def.slug, `/template-preview/${def.slug}`);
 
   return (
     <div className="relative pb-24">
@@ -74,7 +72,6 @@ async function TemplatePreview({ params }: { params: Promise<{ slug: string }> }
           <span className="hidden text-[0.8rem] sm:inline">
             <span className="font-medium">{def.name}</span>
             <span className="text-ivory/60"> · {def.style}</span>
-            {lock.locked ? <span className="text-ivory/60"> · {lock.requiredPackages.join(" or ")}</span> : null}
           </span>
           <Link
             href="/templates"
@@ -83,23 +80,13 @@ async function TemplatePreview({ params }: { params: Promise<{ slug: string }> }
             <Icon name="arrow-left" size={14} />
             Templates
           </Link>
-          {lock.locked ? (
-            <Link
-              href={lock.unlockHref}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(100deg,#e3cb92,#c3a05b_45%,#9d7a38)] px-4 py-2 text-[0.8rem] font-semibold text-ink transition hover:brightness-[1.05]"
-            >
-              <Icon name="lock" size={14} />
-              Unlock templates
-            </Link>
-          ) : (
-            <Link
-              href={`/create?template=${def.slug}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(100deg,#e3cb92,#c3a05b_45%,#9d7a38)] px-4 py-2 text-[0.8rem] font-semibold text-ink transition hover:brightness-[1.05]"
-            >
-              Use this template
-              <Icon name="arrow-right" size={14} />
-            </Link>
-          )}
+          <Link
+            href={`/create?template=${def.slug}`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(100deg,#e3cb92,#c3a05b_45%,#9d7a38)] px-4 py-2 text-[0.8rem] font-semibold text-ink transition hover:brightness-[1.05]"
+          >
+            Use this template
+            <Icon name="arrow-right" size={14} />
+          </Link>
         </div>
       </div>
     </div>

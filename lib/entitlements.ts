@@ -1,8 +1,7 @@
 import "server-only";
 
-import { createSupabaseAdminClient, getAuthUser } from "@/lib/supabase/server";
-import { listPackages } from "@/lib/packages-server";
-import { getCatalog } from "@/lib/template-catalog";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { listPackages, getPlatformSettings } from "@/lib/packages-server";
 import {
   entitlementsFromPlan,
   resolveEffectivePlan,
@@ -10,15 +9,27 @@ import {
   type Package,
   type PlanSnapshot,
 } from "@/lib/packages";
+import { draftStorageLimitBytesFromMb } from "@/lib/drafts";
 import type { Profile } from "@/lib/types";
 
 export type ProfilePlanFields = PlanSnapshot & Pick<Profile, "id">;
+
+/** Applies the admin-configured temporary draft storage allowance to accounts without an active package. */
+async function withDraftStorageLimit(entitlements: Entitlements): Promise<Entitlements> {
+  if (entitlements.active) return entitlements;
+  try {
+    const settings = await getPlatformSettings();
+    return { ...entitlements, storageLimitBytes: draftStorageLimitBytesFromMb(settings.draftStorageLimitMb) };
+  } catch {
+    return entitlements;
+  }
+}
 
 /** Reads a profile row (service role) and resolves its live entitlements. */
 export async function getEntitlementsForUser(userId: string): Promise<Entitlements> {
   if (!userId) {
     const packages = await listPackages();
-    return entitlementsFromPlan({ plan: "none", plan_status: "none" }, packages);
+    return withDraftStorageLimit(entitlementsFromPlan({ plan: "none", plan_status: "none" }, packages));
   }
   try {
     const admin = createSupabaseAdminClient();
@@ -28,18 +39,20 @@ export async function getEntitlementsForUser(userId: string): Promise<Entitlemen
       .eq("id", userId)
       .maybeSingle();
     const packages = await listPackages();
-    return entitlementsFromPlan(
-      {
-        plan: data?.plan ?? "none",
-        plan_status: data?.plan_status ?? "none",
-        plan_started_at: data?.plan_started_at ?? null,
-        plan_expires_at: data?.plan_expires_at ?? null,
-      },
-      packages,
+    return withDraftStorageLimit(
+      entitlementsFromPlan(
+        {
+          plan: data?.plan ?? "none",
+          plan_status: data?.plan_status ?? "none",
+          plan_started_at: data?.plan_started_at ?? null,
+          plan_expires_at: data?.plan_expires_at ?? null,
+        },
+        packages,
+      ),
     );
   } catch {
     const packages = await listPackages();
-    return entitlementsFromPlan({ plan: "none", plan_status: "none" }, packages);
+    return withDraftStorageLimit(entitlementsFromPlan({ plan: "none", plan_status: "none" }, packages));
   }
 }
 
@@ -50,7 +63,7 @@ export async function getEntitlementsForProfile(profile: {
   plan_expires_at?: string | null;
 }): Promise<Entitlements> {
   const packages = await listPackages();
-  return entitlementsFromPlan(profile, packages);
+  return withDraftStorageLimit(entitlementsFromPlan(profile, packages));
 }
 
 export type AccountPlanState = {
@@ -66,37 +79,14 @@ export async function getAccountPlanState(profile: {
   plan_started_at?: string | null;
   plan_expires_at?: string | null;
 }): Promise<AccountPlanState> {
-  const packages = await listPackages();
+  const [packages, entitlements] = await Promise.all([listPackages(), getEntitlementsForProfile(profile)]);
   const effective = resolveEffectivePlan(profile, packages);
   return {
     effective,
-    entitlements: entitlementsFromPlan(profile, packages),
+    entitlements,
     package: effective.package,
     packages,
   };
-}
-
-/** Whether a design may be selected or switched to. Every design stays
- *  previewable; only designs tied to a package are locked. */
-export function canUseTemplate(
-  entitlements: Pick<Entitlements, "active" | "planSlug">,
-  templates: { slug: string; packageSlugs?: string[]; active?: boolean }[],
-  slug: string,
-): boolean {
-  const template = templates.find((t) => t.slug === slug);
-  if (!template || template.active === false) return false;
-  const required = Array.isArray(template.packageSlugs) ? template.packageSlugs : [];
-  if (required.length === 0) return true;
-  return entitlements.active && required.includes(entitlements.planSlug);
-}
-
-export async function canUserUseTemplate(userId: string, templateSlug: string): Promise<boolean> {
-  const [entitlements, catalog] = await Promise.all([getEntitlementsForUser(userId), getCatalog({ includeInactive: false })]);
-  return canUseTemplate(
-    entitlements,
-    catalog.map((t) => ({ slug: t.slug, packageSlugs: t.packageSlugs, active: t.active })),
-    templateSlug,
-  );
 }
 
 /** Display names of the packages that unlock a design, e.g. ["Premium", "Luxury"]. */
@@ -105,27 +95,4 @@ export function requiredPackageNames(packageSlugs: string[], packages: Package[]
   const sellable = matching.filter((p) => p.status === "active");
   const names = (sellable.length > 0 ? sellable : matching).map((p) => p.name);
   return names.length > 0 ? names : packageSlugs;
-}
-
-export type TemplateLock = {
-  locked: boolean;
-  requiredPackages: string[];
-  unlockHref: string;
-};
-
-/** Lock state behind the "Unlock templates" prompt on preview and marketing pages. */
-export async function getTemplateLock(slug: string, returnPath: string): Promise<TemplateLock> {
-  const [catalog, user, packages] = await Promise.all([
-    getCatalog({ includeInactive: true }),
-    getAuthUser(),
-    listPackages(),
-  ]);
-  const required = catalog.find((t) => t.slug === slug)?.packageSlugs ?? [];
-  if (required.length === 0) return { locked: false, requiredPackages: [], unlockHref: "" };
-  const entitlements = user ? await getEntitlementsForUser(user.id) : null;
-  return {
-    locked: !entitlements || !canUseTemplate(entitlements, catalog, slug),
-    requiredPackages: requiredPackageNames(required, packages),
-    unlockHref: user ? `/dashboard/billing?next=${encodeURIComponent(returnPath)}` : "/pricing",
-  };
 }
