@@ -270,20 +270,26 @@ export function buildEmail(
       const percent = Math.round(Number(data.percent ?? 0));
       const used = escapeHtml(String(data.used ?? ""));
       const limit = escapeHtml(String(data.limit ?? ""));
-      const text = `Your storage is ${percent}% full (${used} of ${limit}). Upgrade your plan or remove files to keep uploading.`;
+      const remaining = data.remaining ? escapeHtml(String(data.remaining)) : "";
+      const packageName = data.packageName ? escapeHtml(String(data.packageName)) : "";
+      const heading = percent >= 95 ? "Your storage is almost full" : "Your storage is nearly full";
+      const rows = [
+        { label: "Used", value: used },
+        { label: "Allowance", value: limit },
+        ...(remaining ? [{ label: "Remaining", value: remaining }] : []),
+        ...(packageName ? [{ label: "Package", value: packageName }] : []),
+      ];
+      const text = `Your storage is ${percent}% full — ${used} of ${limit} used${remaining ? `, ${remaining} remaining` : ""}. Upgrade your package or remove a few files to keep uploading.`;
       return {
         subject: `Storage is ${percent}% full`,
         text,
         html: layout(
           brand,
-          "Your storage is nearly full",
+          heading,
           p(`Hi ${name},`) +
-            p(`Your uploads are using <strong>${percent}%</strong> of your allowance.`) +
+            p(`Your uploads are using <strong>${percent}%</strong> of your ${packageName ? `<strong>${packageName}</strong> ` : ""}storage allowance.`) +
             progressBar(percent) +
-            detailTable([
-              { label: "Used", value: used },
-              { label: "Allowance", value: limit },
-            ]) +
+            detailTable(rows) +
             p(`Upgrade your package or remove a few files to keep uploading.`),
           { href: `${base}/dashboard/billing`, label: "Manage storage" },
           { eyebrow: "Storage", preheader: `Storage is ${percent}% full.` },

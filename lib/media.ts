@@ -36,17 +36,6 @@ export function isVideoMime(mime: string): boolean {
   return ALLOWED_VIDEO_TYPES.includes(mime);
 }
 
-/** Storage quota allowances per plan (prepared for future pricing tiers). */
-export const PLAN_STORAGE_BYTES: Record<string, number> = {
-  classic: 1 * 1024 * 1024 * 1024,
-  premium: 5 * 1024 * 1024 * 1024,
-  luxury: 25 * 1024 * 1024 * 1024,
-};
-
-export function storageQuotaForPlan(plan: string | null | undefined): number {
-  return PLAN_STORAGE_BYTES[plan ?? "classic"] ?? PLAN_STORAGE_BYTES.classic;
-}
-
 /** Validates an upload's declared mime type and size. Returns an error message or null. */
 export function validateUploadMeta(mime: string, size: number): string | null {
   if (!mime) return "The file type could not be determined.";

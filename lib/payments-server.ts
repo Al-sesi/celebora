@@ -349,6 +349,8 @@ async function grantEntitlement(txn: TransactionRecord): Promise<{ expiresAt: st
       plan_status: "active",
       plan_expires_at: expiresAt,
       plan_reminder_sent_at: null,
+      storage_warning_level: 0,
+      storage_warning_sent_at: null,
     };
     if (!sameActive) patch.plan_started_at = now.toISOString();
 

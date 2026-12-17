@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient, createSupabaseServerClient, getAuthUser } from "@/lib/supabase/server";
-import { sendEmail } from "@/lib/email";
 import { getEntitlementsForUser } from "@/lib/entitlements";
 import { formatBytes } from "@/lib/format";
+import { getStorageUsage, type StorageUsage } from "@/lib/packages-server";
+import { notifyStorageUsage } from "@/lib/storage-warnings";
+import type { Entitlements } from "@/lib/packages";
 import {
   ALLOWED_IMAGE_TYPES,
   MEDIA_BUCKET,
@@ -67,13 +69,35 @@ export async function POST(request: Request) {
   const ext = extensionForMime(mime);
   const id = randomUUID();
 
+  /* Package storage allowance — every upload counts, including avatars and cover photos. */
+  let entitlements: Entitlements;
+  let usage: StorageUsage;
+  try {
+    [entitlements, usage] = await Promise.all([getEntitlementsForUser(user.id), getStorageUsage(user.id)]);
+  } catch {
+    return fail("Uploads are temporarily unavailable. Please try again shortly.", 503);
+  }
+  const storageFullMessage = (neededBytes: number) => {
+    const remaining = Math.max(0, entitlements.storageLimitBytes - usage.usedBytes);
+    return `This upload needs ${formatBytes(neededBytes)} but only ${formatBytes(remaining)} of storage is left. Upgrade your package or remove some media.`;
+  };
+
   if (purpose === "avatar") {
+    if (usage.usedBytes + file.size > entitlements.storageLimitBytes) {
+      return fail(storageFullMessage(file.size), 413);
+    }
     const path = `${user.id}/avatars/${id}.${ext}`;
     const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
       contentType: mime,
       upsert: false,
     });
     if (uploadError) return fail("Your photo could not be uploaded. Please try again.", 500);
+    await notifyStorageUsage({
+      userId: user.id,
+      usedBytes: usage.usedBytes + file.size,
+      limitBytes: entitlements.storageLimitBytes,
+      packageName: entitlements.planName,
+    });
     const { data: signed } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrl(path, 3600);
     return NextResponse.json({ ok: true, path, url: signed?.signedUrl ?? null });
   }
@@ -103,13 +127,18 @@ export async function POST(request: Request) {
   /* Package limits (checked before anything is written to storage) */
   const kind = isVideoMime(mime) ? "video" : "image";
   const thumb = form.get("thumb");
-  const thumbBytes = purpose === "media" && thumb instanceof File && thumb.size > 0 && ALLOWED_IMAGE_TYPES.includes(guessMime(thumb)) ? thumb.size : 0;
-  let entitlements: Awaited<ReturnType<typeof getEntitlementsForUser>> | null = null;
-  let usageBefore = 0;
+  const thumbFile =
+    purpose === "media" && thumb instanceof File && thumb.size > 0 && ALLOWED_IMAGE_TYPES.includes(guessMime(thumb))
+      ? thumb
+      : null;
+  const requestedBytes = file.size + (thumbFile ? thumbFile.size : 0);
+
+  if (usage.usedBytes + requestedBytes > entitlements.storageLimitBytes) {
+    return fail(storageFullMessage(requestedBytes), 413);
+  }
 
   if (purpose === "media") {
     try {
-      entitlements = await getEntitlementsForUser(user.id);
       const admin = createSupabaseAdminClient();
       const countQuery = (kindFilter: "image" | "video") =>
         admin
@@ -118,22 +147,10 @@ export async function POST(request: Request) {
           .eq("project_id", projectId)
           .eq("kind", kindFilter)
           .neq("status", "rejected");
-      const [{ data: usedRows }, imageRes, videoRes] = await Promise.all([
-        admin.from("media").select("size_bytes").eq("owner_id", user.id),
-        countQuery("image"),
-        countQuery("video"),
-      ]);
-      usageBefore = (usedRows ?? []).reduce((sum, row) => sum + (Number(row.size_bytes) || 0), 0);
+      const [imageRes, videoRes] = await Promise.all([countQuery("image"), countQuery("video")]);
       const imageCount = imageRes.count ?? 0;
       const videoCount = videoRes.count ?? 0;
 
-      if (usageBefore + file.size + thumbBytes > entitlements.storageLimitBytes) {
-        const remaining = Math.max(0, entitlements.storageLimitBytes - usageBefore);
-        return fail(
-          `This upload needs ${formatBytes(file.size + thumbBytes)} but only ${formatBytes(remaining)} of storage is left. Upgrade your package or remove some media.`,
-          413,
-        );
-      }
       if (kind === "video" && videoCount >= entitlements.videoLimit) {
         return fail(
           entitlements.videoLimit <= 0
@@ -161,19 +178,26 @@ export async function POST(request: Request) {
   if (uploadError) return fail("The file could not be uploaded. Please try again.", 500);
 
   if (purpose !== "media") {
+    await notifyStorageUsage({
+      userId: user.id,
+      usedBytes: usage.usedBytes + file.size,
+      limitBytes: entitlements.storageLimitBytes,
+      packageName: entitlements.planName,
+    });
     const { data: signed } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrl(path, 3600);
     return NextResponse.json({ ok: true, path, url: signed?.signedUrl ?? null });
   }
 
   let thumbPath: string | null = null;
-  if (thumb instanceof File && thumb.size > 0 && ALLOWED_IMAGE_TYPES.includes(guessMime(thumb))) {
-    const candidate = `${user.id}/${projectId}/thumbs/${id}.${extensionForMime(guessMime(thumb))}`;
-    const { error: thumbError } = await supabase.storage.from(MEDIA_BUCKET).upload(candidate, thumb, {
-      contentType: guessMime(thumb),
+  if (thumbFile) {
+    const candidate = `${user.id}/${projectId}/thumbs/${id}.${extensionForMime(guessMime(thumbFile))}`;
+    const { error: thumbError } = await supabase.storage.from(MEDIA_BUCKET).upload(candidate, thumbFile, {
+      contentType: guessMime(thumbFile),
       upsert: false,
     });
     if (!thumbError) thumbPath = candidate;
   }
+  const storedBytes = file.size + (thumbPath && thumbFile ? thumbFile.size : 0);
 
   const caption = String(form.get("caption") ?? "").trim().slice(0, 240) || null;
   const description = String(form.get("description") ?? "").trim().slice(0, 600) || null;
@@ -204,7 +228,7 @@ export async function POST(request: Request) {
       description,
       width,
       height,
-      size_bytes: file.size + (thumb instanceof File && thumbPath ? thumb.size : 0),
+      size_bytes: storedBytes,
       source: "owner",
       status: "approved",
       sort_order: sortOrder,
@@ -217,26 +241,12 @@ export async function POST(request: Request) {
     return fail("The file could not be saved. Please try again.", 500);
   }
 
-  if (entitlements && entitlements.storageLimitBytes > 0) {
-    const limit = entitlements.storageLimitBytes;
-    const after = usageBefore + file.size + (thumb instanceof File && thumbPath ? thumb.size : 0);
-    const beforeRatio = usageBefore / limit;
-    const afterRatio = after / limit;
-    const crossedWarning = (beforeRatio < 0.8 && afterRatio >= 0.8) || (beforeRatio < 0.95 && afterRatio >= 0.95);
-    if (crossedWarning && user.email) {
-      const metaName = typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "";
-      await sendEmail({
-        to: user.email,
-        template: "storage_warning",
-        data: {
-          name: metaName || "there",
-          used: formatBytes(after),
-          limit: formatBytes(limit),
-          percent: Math.round(afterRatio * 100),
-        },
-      });
-    }
-  }
+  await notifyStorageUsage({
+    userId: user.id,
+    usedBytes: usage.usedBytes + storedBytes,
+    limitBytes: entitlements.storageLimitBytes,
+    packageName: entitlements.planName,
+  });
 
   const { data: signed } = await supabase.storage
     .from(MEDIA_BUCKET)

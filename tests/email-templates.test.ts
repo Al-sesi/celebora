@@ -19,7 +19,7 @@ const DATA: Record<EmailTemplateKey, Record<string, unknown>> = {
   website_published: { name: "Ada", title: "Ada & Tobi", url: "https://celebora.com.ng/w/ada-tobi", projectId: "p1" },
   rsvp_received: { name: "Ada", guestName: "Bola", title: "Ada & Tobi", attending: true, guests: 2, message: "Can't wait!", projectId: "p1" },
   guest_contribution: { name: "Ada", guestName: "Bola", title: "Ada & Tobi", count: 3, projectId: "p1" },
-  storage_warning: { name: "Ada", percent: 92, used: "4.6 GB", limit: "5 GB" },
+  storage_warning: { name: "Ada", percent: 92, used: "4.6 GB", limit: "5 GB", remaining: "400 MB", packageName: "Classic" },
   package_expiry: { name: "Ada", packageName: "Premium", expiresAt: "2027-01-01T00:00:00Z", daysLeft: 7 },
 };
 
@@ -62,6 +62,14 @@ describe("email templates", () => {
     const mail = buildEmail("storage_warning", { ...DATA.storage_warning, percent: 140 });
     expect(mail.html).toContain('width="100%"');
     expect(mail.html).not.toContain('width="140%"');
+  });
+
+  it("shows remaining storage and package on the storage warning", () => {
+    const mail = buildEmail("storage_warning", DATA.storage_warning);
+    expect(mail.html).toContain("400 MB");
+    expect(mail.html).toContain("Classic");
+    expect(mail.text).toContain("400 MB remaining");
+    expect(mail.html).toContain("https://celebora.com.ng/dashboard/billing");
   });
 
   it("escapeHtml covers quotes and ampersands", () => {

@@ -11,7 +11,8 @@ import { signStoragePaths } from "@/lib/public-site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCatalog } from "@/lib/template-catalog";
 import { getTemplate } from "@/lib/templates";
-import { formatBytes, formatEventDate, relativeTime } from "@/lib/format";
+import { formatEventDate, relativeTime } from "@/lib/format";
+import { storageUsageSummary } from "@/lib/packages";
 import type { ActivityEntry } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -181,11 +182,8 @@ function PlanStorageCard({
   nowMs: number;
 }) {
   const { effective, entitlements } = planState;
-  const limit = Math.max(0, entitlements.storageLimitBytes);
-  const percent = limit > 0 ? Math.min(100, Math.round((usage.usedBytes / limit) * 100)) : 0;
-  const nearLimit = limit > 0 && usage.usedBytes / limit >= 0.8;
-  const almostFull = limit > 0 && usage.usedBytes / limit >= 0.95;
-  const barTone = almostFull ? "bg-red-500" : nearLimit ? "bg-gold" : "bg-ink";
+  const storage = storageUsageSummary(usage.usedBytes, entitlements.storageLimitBytes);
+  const barTone = storage.status === "full" || storage.status === "critical" ? "bg-red-500" : storage.status === "warning" ? "bg-gold" : "bg-ink";
 
   const expiresMs = entitlements.expiresAt ? new Date(entitlements.expiresAt).getTime() : null;
   const daysLeft = expiresMs !== null && Number.isFinite(expiresMs) ? Math.ceil((expiresMs - nowMs) / 86400000) : null;
@@ -257,32 +255,51 @@ function PlanStorageCard({
       </div>
 
       <div className="rounded-[1.4rem] border border-line bg-cream/30 p-5">
-        <p className="eyebrow text-gold-deep">Storage</p>
-        <div className="mt-3 flex items-end justify-between gap-3">
-          <p className="font-display text-[1.6rem] leading-none text-ink">{formatBytes(usage.usedBytes)}</p>
-          <p className="text-[0.78rem] text-muted">of {formatBytes(limit)} used</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="eyebrow text-gold-deep">Storage</p>
+          <span className="text-[0.74rem] text-muted">{storage.limitLabel} included</span>
+        </div>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+          <p className="font-display text-[1.6rem] leading-none text-ink">{storage.usedLabel}</p>
+          <p className="text-[0.78rem] text-muted">of {storage.limitLabel} used</p>
         </div>
         <div
           className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-cream"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={percent}
+          aria-valuenow={storage.percent}
           aria-label="Storage used"
         >
-          <div className={`h-full rounded-full transition-all ${barTone}`} style={{ width: `${percent}%` }} />
+          <div className={`h-full rounded-full transition-all ${barTone}`} style={{ width: `${storage.percent}%` }} />
         </div>
-        <p className="mt-2 text-[0.78rem] text-muted">
-          {percent}% used · {usage.fileCount} file{usage.fileCount === 1 ? "" : "s"}
-        </p>
-        {almostFull ? (
-          <p className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-[0.78rem] text-red-700">
-            Your storage is almost full. Upgrade your package or remove a few files to keep uploading.
-          </p>
-        ) : nearLimit ? (
-          <p className="mt-3 rounded-2xl border border-line bg-blush-soft px-4 py-2.5 text-[0.78rem] text-gold-deep">
-            You have used {percent}% of your storage. Consider upgrading or removing older files.
-          </p>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[0.78rem] text-muted">
+          <span>
+            {storage.percent}% used · {usage.fileCount} file{usage.fileCount === 1 ? "" : "s"}
+          </span>
+          <span className="font-medium text-ink">{storage.remainingLabel} remaining</span>
+        </div>
+        {storage.status === "full" ? (
+          <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-[0.78rem] text-red-700">
+            <p>Your storage is full. Uploads are paused until you upgrade or remove a few files.</p>
+            <Link href="/dashboard/billing" className="mt-1.5 inline-block font-semibold underline underline-offset-4 hover:no-underline">
+              Upgrade for more storage
+            </Link>
+          </div>
+        ) : storage.status === "critical" ? (
+          <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-[0.78rem] text-red-700">
+            <p>Your storage is almost full — only {storage.remainingLabel} left. Upgrade your package or remove a few files to keep uploading.</p>
+            <Link href="/dashboard/billing" className="mt-1.5 inline-block font-semibold underline underline-offset-4 hover:no-underline">
+              Upgrade for more storage
+            </Link>
+          </div>
+        ) : storage.status === "warning" ? (
+          <div className="mt-3 rounded-2xl border border-line bg-blush-soft px-4 py-2.5 text-[0.78rem] text-gold-deep">
+            <p>You have used {storage.percent}% of your storage — {storage.remainingLabel} remaining. Consider upgrading or removing older files.</p>
+            <Link href="/dashboard/billing" className="mt-1.5 inline-block font-semibold underline underline-offset-4 hover:no-underline">
+              Upgrade for more storage
+            </Link>
+          </div>
         ) : null}
       </div>
     </section>

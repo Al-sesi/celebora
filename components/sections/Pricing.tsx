@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { PromotionPrice } from "@/components/sections/PromotionPrice";
-import { formatDurationDays, priceLabelFor, type Package } from "@/lib/packages";
+import { formatDurationDays, formatStorageAllowance, priceLabelFor, type Package } from "@/lib/packages";
 import { getPlatformSettings, listPublicPackages } from "@/lib/packages-server";
 import { resolvePromotionsByPackage, type PublicPromotionPrice } from "@/lib/promotions";
 import { listActivePromotions } from "@/lib/promotions-server";
@@ -127,6 +127,17 @@ function PlanCard({ pkg, promo, serverNowMs }: { pkg: Package; promo: PublicProm
           <p className={`mt-1 text-[0.75rem] uppercase tracking-[0.16em] ${dark ? "text-ivory/45" : "text-muted/80"}`}>{subline}</p>
         </div>
       )}
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.72rem] font-semibold ${
+            dark ? "bg-gold/15 text-gold-soft" : "bg-cream text-gold-deep"
+          }`}
+        >
+          <Icon name="layers" size={13} />
+          {formatStorageAllowance(pkg.storage_limit_bytes)} storage
+        </span>
+      </div>
 
       <div className={`my-7 h-px w-full ${dark ? "bg-ivory/12" : "bg-line"}`} />
 

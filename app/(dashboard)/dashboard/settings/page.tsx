@@ -8,7 +8,7 @@ import { getAccountPlanState } from "@/lib/entitlements";
 import { getStorageUsage } from "@/lib/packages-server";
 import { getOwnerSession } from "@/lib/projects-server";
 import { signStoragePaths } from "@/lib/public-site";
-import { formatBytes } from "@/lib/format";
+import { storageUsageSummary } from "@/lib/packages";
 
 export const metadata: Metadata = { title: "Account Settings" };
 
@@ -35,8 +35,8 @@ async function SettingsContent() {
     avatarUrl = signed[avatarUrl] ?? null;
   }
 
-  const storageLimit = planState ? Math.max(0, planState.entitlements.storageLimitBytes) : 0;
-  const storagePercent = usage && storageLimit > 0 ? Math.min(100, Math.round((usage.usedBytes / storageLimit) * 100)) : 0;
+  const storage =
+    usage && planState ? storageUsageSummary(usage.usedBytes, planState.entitlements.storageLimitBytes) : null;
 
   return (
     <div className="flex flex-col gap-7">
@@ -61,7 +61,7 @@ async function SettingsContent() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-[1.35rem] text-ink">Plan &amp; storage</h2>
-            {planState && usage ? (
+            {planState && usage && storage ? (
               <div className="mt-2 space-y-1.5 text-[0.9rem] leading-relaxed text-muted">
                 <p>
                   You are on{" "}
@@ -72,7 +72,13 @@ async function SettingsContent() {
                         ? `${planState.effective.package?.name ?? "Expired"} (${planState.effective.status})`
                         : "Free draft"}
                   </span>
-                  . Storage used: <span className="font-medium text-ink">{formatBytes(usage.usedBytes)} of {formatBytes(storageLimit)}</span> ({storagePercent}%).
+                  . Storage used: <span className="font-medium text-ink">{storage.usedLabel} of {storage.limitLabel}</span> ({storage.percent}%)
+                  {storage.remainingBytes > 0 ? (
+                    <> · <span className="font-medium text-ink">{storage.remainingLabel} remaining</span></>
+                  ) : (
+                    <> · <span className="font-medium text-red-700">storage full</span></>
+                  )}
+                  .
                 </p>
                 {planState.entitlements.expiresAt && planState.effective.status === "active" ? (
                   <p>

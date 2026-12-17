@@ -195,6 +195,7 @@ export function PackageForm({ initial }: { initial: PackageFormValues }) {
           <label className="flex flex-col gap-1.5">
             <span className={LABEL_CLASS}>Storage (GB)</span>
             <input type="number" min="0" step="0.01" value={storageGb} onChange={(e) => setStorageGb(e.target.value)} className={INPUT_CLASS} />
+            <span className="text-[0.74rem] text-muted">1 GB = 1,073,741,824 bytes. Shared across every upload on the account — gallery media, covers, event photos, profile photo and guest uploads.</span>
           </label>
           <label className="flex flex-col gap-1.5">
             <span className={LABEL_CLASS}>Hosting duration (days)</span>

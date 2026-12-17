@@ -17,10 +17,18 @@ Run these files in order, either by pasting each into **SQL Editor** or with
 3. `migrations/0003_storage.sql` — private `media` bucket + owner-folder policies
 4. `migrations/0004_billing_admin.sql` — packages (Classic / Premium / Luxury seeded), transactions, discounts, templates catalogue, reports, custom domains, platform settings, email log, audit log, profile plan/role/suspension columns, `increment_discount_use` RPC
 5. `migrations/0005_google_auth.sql` — Google sign-in support: `auth_provider` + `provider_account_id` columns on `profiles` and the updated `handle_new_user()` trigger that maps Google's `full_name`/`name` and `avatar_url`/`picture` into the profile
+6. `migrations/0006_templates_expansion.sql` — expanded template library (design metadata, preview assets, categories, tiers)
+7. `migrations/0007_package_copy_refresh.sql` — refreshed package copy shown on the pricing page
+8. `migrations/0008_promotions.sql` — promotions, promotion prices and discount rules
+9. `migrations/0009_seo_blog.sql` — blog posts, categories and SEO fields
+10. `migrations/0010_blog_seed.sql` — initial blog articles
+11. `migrations/0011_storage_limits.sql` — package storage allowances (Classic 5 GB, Premium 15 GB, Luxury 30 GB; 1 GB = 1,073,741,824 bytes), profile storage-warning dedupe columns, `storage_usage_for_owner(uuid)` / `storage_usage_by_owner()` usage RPCs (service_role only) and the `enforce_media_storage_quota` trigger on `storage.objects` that rejects uploads exceeding the owner's active package allowance (100 MB for accounts with no active package)
 
-All five files are idempotent (`if not exists` / `drop … if exists`), so re-running them is safe.
+All files are idempotent (`if not exists` / `drop … if exists`), so re-running them is safe.
 
 Storage layout: the `media` bucket is private and every file is served through short-lived signed URLs. Owner uploads live under `<auth.uid()>/…`; guest contributions live under `<owner id>/guest/<project id>/…` and are inserted with `status = 'pending'` until the owner (or a moderator) approves them. Admin template preview uploads live under `templates/…`.
+
+Storage limits are enforced in three layers: the upload routes (`/api/upload`, `/api/guest-upload`) check remaining space before accepting a file, the `enforce_media_storage_quota` trigger rejects any `storage.objects` insert/update that would push the owner's folder past their allowance (so direct-to-storage uploads cannot bypass the API), and the dashboard shows used/remaining storage from `storage_usage_for_owner`. The 80% / 95% warning thresholds send a `storage_warning` email once per threshold (`profiles.storage_warning_level`), reset when a package is granted or renewed.
 
 ## 3. Auth settings (Dashboard → Authentication → URL Configuration)
 

@@ -586,10 +586,34 @@ export type UserStorageRow = {
   usedBytes: number;
   imageBytes: number;
   videoBytes: number;
+  otherBytes: number;
   fileCount: number;
   limitBytes: number;
   percent: number;
 };
+
+type OwnerStorageUsage = { imageBytes: number; videoBytes: number; otherBytes: number; fileCount: number };
+
+function nonNegBytes(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 0;
+}
+
+function parseOwnerStorageUsage(data: unknown): Map<string, OwnerStorageUsage> {
+  const map = new Map<string, OwnerStorageUsage>();
+  if (!Array.isArray(data)) return map;
+  for (const raw of data as Record<string, unknown>[]) {
+    const ownerId = typeof raw.owner_id === "string" ? raw.owner_id : "";
+    if (!ownerId) continue;
+    map.set(ownerId, {
+      imageBytes: nonNegBytes(raw.image_bytes),
+      videoBytes: nonNegBytes(raw.video_bytes),
+      otherBytes: nonNegBytes(raw.other_bytes),
+      fileCount: nonNegBytes(raw.file_count),
+    });
+  }
+  return map;
+}
 
 export type AdminStorageOverview = {
   totalBytes: number;
@@ -640,7 +664,7 @@ export async function getAdminStorageOverview(): Promise<AdminStorageOverview> {
   };
   try {
     const admin = createSupabaseAdminClient();
-    const [media, profilesRes, packages, auth] = await Promise.all([
+    const [media, profilesRes, packages, auth, usageRes] = await Promise.all([
       fetchAllMediaLite(),
       admin
         .from("profiles")
@@ -648,23 +672,41 @@ export async function getAdminStorageOverview(): Promise<AdminStorageOverview> {
         .limit(5000),
       listPackages(),
       authUserMap(),
+      // Actual stored bytes per owner, straight from Supabase Storage (includes avatars, covers, event photos and thumbnails).
+      Promise.resolve(admin.rpc("storage_usage_by_owner")).catch(() => ({ data: null, error: true })),
     ]);
 
-    const perUserMap = new Map<string, { imageBytes: number; videoBytes: number; fileCount: number }>();
-    let totalBytes = 0;
-    let imageBytes = 0;
-    let videoBytes = 0;
+    const storageUsage = usageRes && !usageRes.error ? parseOwnerStorageUsage(usageRes.data) : null;
+
+    const mediaByUser = new Map<string, OwnerStorageUsage>();
+    let mediaTotalBytes = 0;
+    let mediaImageBytes = 0;
+    let mediaVideoBytes = 0;
     let guestPendingCount = 0;
     for (const item of media) {
-      totalBytes += item.size_bytes;
-      if (item.kind === "video") videoBytes += item.size_bytes;
-      else imageBytes += item.size_bytes;
+      mediaTotalBytes += item.size_bytes;
+      if (item.kind === "video") mediaVideoBytes += item.size_bytes;
+      else mediaImageBytes += item.size_bytes;
       if (item.source === "guest" && item.status === "pending") guestPendingCount += 1;
-      const entry = perUserMap.get(item.owner_id) ?? { imageBytes: 0, videoBytes: 0, fileCount: 0 };
+      const entry = mediaByUser.get(item.owner_id) ?? { imageBytes: 0, videoBytes: 0, otherBytes: 0, fileCount: 0 };
       if (item.kind === "video") entry.videoBytes += item.size_bytes;
       else entry.imageBytes += item.size_bytes;
       entry.fileCount += 1;
-      perUserMap.set(item.owner_id, entry);
+      mediaByUser.set(item.owner_id, entry);
+    }
+
+    let totalBytes = mediaTotalBytes;
+    let imageBytes = mediaImageBytes;
+    let videoBytes = mediaVideoBytes;
+    if (storageUsage) {
+      totalBytes = 0;
+      imageBytes = 0;
+      videoBytes = 0;
+      for (const usage of storageUsage.values()) {
+        imageBytes += usage.imageBytes;
+        videoBytes += usage.videoBytes;
+        totalBytes += usage.imageBytes + usage.videoBytes + usage.otherBytes;
+      }
     }
 
     const profMap = new Map<string, { name: string; plan: string; plan_status: string; plan_started_at: string | null; plan_expires_at: string | null }>();
@@ -677,16 +719,24 @@ export async function getAdminStorageOverview(): Promise<AdminStorageOverview> {
         plan_expires_at: typeof row.plan_expires_at === "string" ? row.plan_expires_at : null,
       });
     }
-    for (const ownerId of perUserMap.keys()) {
+    for (const ownerId of mediaByUser.keys()) {
       if (!profMap.has(ownerId)) {
         profMap.set(ownerId, { name: "", plan: "none", plan_status: "none", plan_started_at: null, plan_expires_at: null });
       }
     }
+    if (storageUsage) {
+      for (const ownerId of storageUsage.keys()) {
+        if (!profMap.has(ownerId)) {
+          profMap.set(ownerId, { name: "", plan: "none", plan_status: "none", plan_started_at: null, plan_expires_at: null });
+        }
+      }
+    }
 
+    const zeroUsage: OwnerStorageUsage = { imageBytes: 0, videoBytes: 0, otherBytes: 0, fileCount: 0 };
     const perUser: UserStorageRow[] = [];
     for (const [userId, profile] of profMap) {
-      const usage = perUserMap.get(userId) ?? { imageBytes: 0, videoBytes: 0, fileCount: 0 };
-      const used = usage.imageBytes + usage.videoBytes;
+      const usage = (storageUsage ? storageUsage.get(userId) : mediaByUser.get(userId)) ?? zeroUsage;
+      const used = usage.imageBytes + usage.videoBytes + usage.otherBytes;
       if (used === 0) continue;
       const entitlements: Entitlements = entitlementsFromPlan(profile, packages);
       const limit = entitlements.storageLimitBytes;
@@ -699,6 +749,7 @@ export async function getAdminStorageOverview(): Promise<AdminStorageOverview> {
         usedBytes: used,
         imageBytes: usage.imageBytes,
         videoBytes: usage.videoBytes,
+        otherBytes: usage.otherBytes,
         fileCount: usage.fileCount,
         limitBytes: limit,
         percent: limit > 0 ? Math.round((used / limit) * 100) : 0,

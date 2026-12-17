@@ -9,6 +9,7 @@ import { getAdminStorageOverview, listPendingGuestMedia } from "@/lib/admin-data
 import { can } from "@/lib/admin-permissions";
 import { moderateMedia } from "@/lib/actions/admin-storage";
 import { formatBytes, formatDateTime } from "@/lib/format";
+import { formatStorageAllowance } from "@/lib/packages";
 import { signStoragePaths } from "@/lib/public-site";
 
 export const metadata: Metadata = { title: "Storage & Media" };
@@ -171,9 +172,10 @@ async function StorageContent() {
                       <span className="block font-medium text-ink">{formatBytes(row.usedBytes)}</span>
                       <span className="block text-[0.72rem] text-muted">
                         {formatBytes(row.imageBytes)} photos · {formatBytes(row.videoBytes)} videos
+                        {row.otherBytes > 0 ? ` · ${formatBytes(row.otherBytes)} other` : ""}
                       </span>
                     </td>
-                    <td className={`${TD_CLASS} whitespace-nowrap text-[0.82rem]`}>{formatBytes(row.limitBytes)}</td>
+                    <td className={`${TD_CLASS} whitespace-nowrap text-[0.82rem]`}>{formatStorageAllowance(row.limitBytes)}</td>
                     <td className={TD_CLASS}>
                       <div className="min-w-[120px]">
                         <div className="flex items-center justify-between text-[0.72rem] text-muted">

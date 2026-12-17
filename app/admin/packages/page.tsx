@@ -8,7 +8,7 @@ import { listAdminTransactions } from "@/lib/admin-data";
 import { can } from "@/lib/admin-permissions";
 import { formatMoney } from "@/lib/currencies";
 import { formatDateTime } from "@/lib/format";
-import { bytesToGb, formatDurationDays, type Package } from "@/lib/packages";
+import { formatDurationDays, formatStorageAllowance, type Package } from "@/lib/packages";
 import { listPackages } from "@/lib/packages-server";
 import { isUuid } from "@/lib/projects-server";
 
@@ -24,7 +24,7 @@ export default function AdminPackagesPage() {
 
 function packageMeta(pkg: Package): string[] {
   return [
-    `Storage ${bytesToGb(pkg.storage_limit_bytes)} GB`,
+    `Storage ${formatStorageAllowance(pkg.storage_limit_bytes)}`,
     pkg.hosting_duration_days > 0 ? `Hosting ${formatDurationDays(pkg.hosting_duration_days)} (${pkg.hosting_duration_days} days)` : "No hosting window",
     pkg.max_templates > 0 ? `${pkg.max_templates} designs` : "All designs",
     `${pkg.gallery_limit} photos · ${pkg.video_limit} videos per gallery`,

@@ -1,4 +1,10 @@
 import { DEFAULT_CURRENCY, formatMoney, isCurrencyCode } from "@/lib/currencies";
+import { formatBytes } from "@/lib/format";
+
+/** 1 GB is always 1,073,741,824 bytes (binary gigabytes). */
+export const BYTES_PER_GB = 1024 * 1024 * 1024;
+export const STORAGE_WARNING_RATIO = 0.8;
+export const STORAGE_CRITICAL_RATIO = 0.95;
 
 export type PackageStatus = "active" | "inactive" | "archived";
 
@@ -52,9 +58,9 @@ export const DEFAULT_PACKAGES: Package[] = [
       "Up to 2 events in the schedule",
       "Unique shareable link with QR code",
       "RSVP and guest messages",
-      "1 GB photo storage · online for 12 months",
+      "5 GB photo storage · online for 12 months",
     ],
-    storage_limit_bytes: 1073741824,
+    storage_limit_bytes: 5368709120,
     hosting_duration_days: 365,
     max_templates: 6,
     rsvp_enabled: true,
@@ -84,9 +90,9 @@ export const DEFAULT_PACKAGES: Package[] = [
       "Up to 8 events in the schedule",
       "Guest photo and video uploads with moderation",
       "Galleries up to 300 photos and 15 videos",
-      "5 GB photo storage · online for 24 months",
+      "15 GB photo storage · online for 24 months",
     ],
-    storage_limit_bytes: 5368709120,
+    storage_limit_bytes: 16106127360,
     hosting_duration_days: 730,
     max_templates: 0,
     rsvp_enabled: true,
@@ -116,10 +122,10 @@ export const DEFAULT_PACKAGES: Package[] = [
       "Custom domain support",
       "Galleries up to 2,000 photos and 100 videos",
       "Up to 30 events in the schedule",
-      "25 GB photo storage · online for 36 months",
+      "30 GB photo storage · online for 36 months",
       "Priority assistance throughout",
     ],
-    storage_limit_bytes: 26843545600,
+    storage_limit_bytes: 32212254720,
     hosting_duration_days: 1095,
     max_templates: 0,
     rsvp_enabled: true,
@@ -264,11 +270,68 @@ export function sanitiseCurrency(value: string): string {
 }
 
 export function storageGbToBytes(gb: number): number {
-  return Math.max(0, Math.round((Number(gb) || 0) * 1024 * 1024 * 1024));
+  return Math.max(0, Math.round((Number(gb) || 0) * BYTES_PER_GB));
 }
 
 export function bytesToGb(bytes: number): number {
-  return Math.round(((Number(bytes) || 0) / (1024 * 1024 * 1024)) * 100) / 100;
+  return Math.round(((Number(bytes) || 0) / BYTES_PER_GB) * 100) / 100;
+}
+
+/** Formats a storage allowance for display: "5 GB", "2.5 GB", "100 MB". */
+export function formatStorageAllowance(bytes: number): string {
+  const value = Math.max(0, Number(bytes) || 0);
+  if (value <= 0) return "0 MB";
+  if (value < BYTES_PER_GB) {
+    const mb = value / (1024 * 1024);
+    return `${Number.isInteger(mb) ? mb : Math.round(mb * 10) / 10} MB`;
+  }
+  return `${bytesToGb(value)} GB`;
+}
+
+export type StorageWarningLevel = 0 | 80 | 95;
+
+/** 0 = comfortable, 80 = approaching the limit, 95 = almost full. */
+export function storageWarningLevel(usedBytes: number, limitBytes: number): StorageWarningLevel {
+  const limit = Math.max(0, Number(limitBytes) || 0);
+  if (limit <= 0) return 0;
+  const ratio = Math.max(0, Number(usedBytes) || 0) / limit;
+  if (ratio >= STORAGE_CRITICAL_RATIO) return 95;
+  if (ratio >= STORAGE_WARNING_RATIO) return 80;
+  return 0;
+}
+
+export type StorageSummary = {
+  usedBytes: number;
+  limitBytes: number;
+  remainingBytes: number;
+  percent: number;
+  usedLabel: string;
+  limitLabel: string;
+  remainingLabel: string;
+  warningLevel: StorageWarningLevel;
+  status: "ok" | "warning" | "critical" | "full";
+};
+
+/** Used / remaining / warning state for the dashboard and billing storage indicator. */
+export function storageUsageSummary(usedBytes: number, limitBytes: number): StorageSummary {
+  const used = Math.max(0, Math.round(Number(usedBytes) || 0));
+  const limit = Math.max(0, Math.round(Number(limitBytes) || 0));
+  const remaining = Math.max(0, limit - used);
+  const percent = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+  const level = storageWarningLevel(used, limit);
+  const status: StorageSummary["status"] =
+    limit > 0 && used >= limit ? "full" : level === 95 ? "critical" : level === 80 ? "warning" : "ok";
+  return {
+    usedBytes: used,
+    limitBytes: limit,
+    remainingBytes: remaining,
+    percent,
+    usedLabel: formatBytes(used),
+    limitLabel: formatStorageAllowance(limit),
+    remainingLabel: formatBytes(remaining),
+    warningLevel: level,
+    status,
+  };
 }
 
 /* ---------------------------------------------------------------------------

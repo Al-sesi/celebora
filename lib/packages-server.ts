@@ -103,12 +103,41 @@ export async function savePlatformSettings(settings: PlatformSettings): Promise<
   }
 }
 
-export type StorageUsage = { usedBytes: number; imageBytes: number; videoBytes: number; fileCount: number };
+export type StorageUsage = { usedBytes: number; imageBytes: number; videoBytes: number; otherBytes: number; fileCount: number };
 
+function toBytes(value: unknown): number {
+  const num = Number(value);
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : 0;
+}
+
+/**
+ * Actual storage consumption for an account: every object under the owner's
+ * folder in the private `media` bucket (gallery media, thumbnails, covers,
+ * event photos, avatars and guest uploads), totalled by Supabase Storage.
+ * Falls back to the `media` table sum if the storage function is unavailable.
+ */
 export async function getStorageUsage(userId: string): Promise<StorageUsage> {
-  if (!userId) return { usedBytes: 0, imageBytes: 0, videoBytes: 0, fileCount: 0 };
+  if (!userId) return { usedBytes: 0, imageBytes: 0, videoBytes: 0, otherBytes: 0, fileCount: 0 };
   try {
     const admin = createSupabaseAdminClient();
+    try {
+      const { data, error } = await admin.rpc("storage_usage_for_owner", { p_owner: userId });
+      const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
+      if (!error && row) {
+        const imageBytes = toBytes(row.image_bytes);
+        const videoBytes = toBytes(row.video_bytes);
+        const otherBytes = toBytes(row.other_bytes);
+        return {
+          usedBytes: toBytes(row.used_bytes) || imageBytes + videoBytes + otherBytes,
+          imageBytes,
+          videoBytes,
+          otherBytes,
+          fileCount: toBytes(row.file_count),
+        };
+      }
+    } catch {
+      // Fall through to the media table.
+    }
     const { data } = await admin.from("media").select("size_bytes, kind").eq("owner_id", userId);
     let imageBytes = 0;
     let videoBytes = 0;
@@ -119,8 +148,8 @@ export async function getStorageUsage(userId: string): Promise<StorageUsage> {
       else imageBytes += size;
       fileCount += 1;
     }
-    return { usedBytes: imageBytes + videoBytes, imageBytes, videoBytes, fileCount };
+    return { usedBytes: imageBytes + videoBytes, imageBytes, videoBytes, otherBytes: 0, fileCount };
   } catch {
-    return { usedBytes: 0, imageBytes: 0, videoBytes: 0, fileCount: 0 };
+    return { usedBytes: 0, imageBytes: 0, videoBytes: 0, otherBytes: 0, fileCount: 0 };
   }
 }

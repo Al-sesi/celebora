@@ -4,6 +4,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Container } from "@/components/ui/Container";
 import { Pricing } from "@/components/sections/Pricing";
+import { PackageComparison } from "@/components/sections/PackageComparison";
 import { Faq } from "@/components/sections/Faq";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { getPlatformSettings } from "@/lib/packages-server";
@@ -34,6 +35,7 @@ export default function PricingPage() {
         <PricingHeader />
       </Suspense>
       <Pricing />
+      <PackageComparison />
       <Faq />
       <CtaBand />
     </>

@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { logActivity, logAnalyticsEvent, requestVisitorHash } from "@/lib/analytics-server";
 import { sendEmail } from "@/lib/email";
 import { getEntitlementsForUser } from "@/lib/entitlements";
+import { getStorageUsage } from "@/lib/packages-server";
+import { notifyStorageUsage } from "@/lib/storage-warnings";
 import {
   ALLOWED_IMAGE_TYPES,
   MEDIA_BUCKET,
@@ -115,19 +117,28 @@ export async function POST(request: Request) {
   const preThumb = form.get("thumb");
   const preThumbBytes =
     preThumb instanceof File && preThumb.size > 0 && ALLOWED_IMAGE_TYPES.includes(guessMime(preThumb)) ? preThumb.size : 0;
-  const [{ data: usedRows }, imageRes, videoRes] = await Promise.all([
-    admin.from("media").select("size_bytes").eq("owner_id", project.owner_id),
-    admin.from("media").select("id", { count: "exact", head: true }).eq("project_id", project.id).eq("kind", "image").neq("status", "rejected"),
-    admin.from("media").select("id", { count: "exact", head: true }).eq("project_id", project.id).eq("kind", "video").neq("status", "rejected"),
-  ]);
-  const usedBytes = (usedRows ?? []).reduce((sum, row) => sum + (Number(row.size_bytes) || 0), 0);
+  let usedBytes = 0;
+  let imageCount = 0;
+  let videoCount = 0;
+  try {
+    const [usage, imageRes, videoRes] = await Promise.all([
+      getStorageUsage(project.owner_id),
+      admin.from("media").select("id", { count: "exact", head: true }).eq("project_id", project.id).eq("kind", "image").neq("status", "rejected"),
+      admin.from("media").select("id", { count: "exact", head: true }).eq("project_id", project.id).eq("kind", "video").neq("status", "rejected"),
+    ]);
+    usedBytes = usage.usedBytes;
+    imageCount = imageRes.count ?? 0;
+    videoCount = videoRes.count ?? 0;
+  } catch {
+    return fail("Uploads are temporarily unavailable. Please try again shortly.", 503);
+  }
   if (usedBytes + file.size + preThumbBytes > entitlements.storageLimitBytes) {
     return fail("This celebration's gallery storage is full right now. Please let the host know.", 413);
   }
-  if (uploadKind === "video" && (videoRes.count ?? 0) >= entitlements.videoLimit) {
+  if (uploadKind === "video" && videoCount >= entitlements.videoLimit) {
     return fail("This celebration is not accepting more videos right now.", 403);
   }
-  if (uploadKind === "image" && (imageRes.count ?? 0) >= entitlements.galleryLimit) {
+  if (uploadKind === "image" && imageCount >= entitlements.galleryLimit) {
     return fail("This celebration's gallery is full right now and is not accepting more photos.", 403);
   }
 
@@ -240,6 +251,13 @@ export async function POST(request: Request) {
     `${guestName} contributed a ${kind === "video" ? "video" : "photo"} to "${project.content.title || project.title}"`,
     project.id,
   );
+
+  await notifyStorageUsage({
+    userId: project.owner_id,
+    usedBytes: usedBytes + file.size + (thumbPath && thumb instanceof File ? thumb.size : 0),
+    limitBytes: entitlements.storageLimitBytes,
+    packageName: entitlements.planName,
+  });
 
   try {
     const { data: owner } = await admin.auth.admin.getUserById(project.owner_id);
