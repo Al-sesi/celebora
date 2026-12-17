@@ -6,6 +6,7 @@ import { VerifyEmailPanel } from "@/components/forms/AuthForms";
 export const metadata: Metadata = {
   title: "Verify your email",
   description: "Check your inbox for the verification link for your Celebora account.",
+  robots: { index: false, follow: false },
 };
 
 export default function VerifyEmailPage() {

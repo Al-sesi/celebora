@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { after, connection } from "next/server";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { PasswordForm } from "@/components/templates/AccessForms";
 import { TemplateSite } from "@/components/templates/TemplateSite";
 import { templateStyle } from "@/components/templates/utils";
@@ -11,13 +12,16 @@ import { hasGalleryAccess, hasSiteAccess } from "@/lib/public-access";
 import { buildRenderData, getPublishedProjectBySlug, projectOccasionName, signStoragePaths } from "@/lib/public-site";
 import { getEntitlementsForUser } from "@/lib/entitlements";
 import { resolveTemplate } from "@/lib/template-catalog";
+import { eventJsonLd, parseEventDate, seoMetadata } from "@/lib/seo";
+import { siteIndexingState, type SeoConfig } from "@/lib/seo-config";
+import { getSeoConfig } from "@/lib/seo-server";
 import type { Project, SiteRenderData } from "@/lib/types";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   try {
     const { slug: raw } = await params;
     const slug = decodeURIComponent(raw).trim().toLowerCase();
-    const project = await getPublishedProjectBySlug(slug);
+    const [project, config] = await Promise.all([getPublishedProjectBySlug(slug), getSeoConfig()]);
     if (!project) return { title: "Celebration not found", robots: { index: false, follow: false } };
     if (project.settings.privacy.siteAccess === "password") {
       return {
@@ -28,9 +32,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     }
 
     const title = project.content.title.trim() || "Our Celebration";
+    const occasion = projectOccasionName(project);
     const description =
       (project.content.description || project.content.tagline || project.content.story || "").trim().slice(0, 180) ||
-      "You're invited to celebrate with us.";
+      (occasion
+        ? `${title} — ${occasion.toLowerCase()} invitation with event details, RSVP and guest photos in one shareable link.`.slice(0, 180)
+        : `You're invited to celebrate ${title}. View event details, RSVP and share guest photos in one shareable link.`);
+    const state = siteIndexingState(project.settings, config);
 
     let cover = "";
     const hero = project.content.heroImage;
@@ -43,23 +51,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       }
     }
 
-    return {
-      title,
-      description,
-      openGraph: {
+    return seoMetadata(
+      {
         title,
         description,
-        type: "website",
-        siteName: "Celebora",
-        images: cover ? [{ url: cover, alt: title }] : undefined,
+        path: `/w/${slug}`,
+        image: cover || undefined,
+        imageAlt: title,
+        noindex: state !== "indexable",
       },
-      twitter: {
-        card: "summary_large_image",
-        title,
-        description,
-        images: cover ? [cover] : undefined,
-      },
-    };
+      config,
+    );
   } catch {
     return { title: "Celebration" };
   }
@@ -149,7 +151,50 @@ async function PublicSiteLoader({ params }: { params: Promise<{ slug: string }> 
   }
 
   const galleryUnlocked = await hasGalleryAccess(project);
-  const data = await buildRenderData(readableProject, { galleryUnlocked, mode: "live" });
+  const [data, seoConfig] = await Promise.all([
+    buildRenderData(readableProject, { galleryUnlocked, mode: "live" }),
+    getSeoConfig(),
+  ]);
 
-  return <TemplateSite data={data} templateSlug={project.template_slug} template={template} />;
+  // Event structured data is only emitted for genuinely public, indexable
+  // celebrations so private or opted-out websites never appear in rich results.
+  const indexable = siteIndexingState(readableProject.settings, seoConfig) === "indexable";
+  const eventData = indexable ? buildSiteEventJsonLd(project, data, seoConfig, slug) : null;
+
+  return (
+    <>
+      {eventData ? <JsonLd data={eventData} /> : null}
+      <TemplateSite data={data} templateSlug={project.template_slug} template={template} />
+    </>
+  );
+}
+
+function buildSiteEventJsonLd(project: Project, data: SiteRenderData, config: SeoConfig, slug: string) {
+  const datedEvent = data.events.find((event) => event.event_date);
+  const startDate = parseEventDate(project.content.date) ?? parseEventDate(datedEvent?.event_date ?? "", datedEvent?.start_time ?? null);
+  if (!startDate) return null;
+
+  const hero = project.content.heroImage;
+  const heroUrl = hero ? (isExternalUrl(hero) ? hero : data.mediaUrls[hero] ?? "") : "";
+  const primary = data.events[0];
+  const name = project.content.title.trim() || data.occasionName || "Celebration";
+  const description =
+    (project.content.description || project.content.tagline || project.content.story || "").trim().slice(0, 300) ||
+    `Join us to celebrate ${name}.`;
+
+  return eventJsonLd(
+    {
+      name,
+      description,
+      path: `/w/${slug}`,
+      startDate,
+      image: heroUrl || undefined,
+      venueName: project.content.venueName || primary?.venue || undefined,
+      address: project.content.venueAddress || primary?.address || undefined,
+      location: project.content.location || undefined,
+      hostName: project.content.hostName.trim() || undefined,
+      eventType: data.occasionName || undefined,
+    },
+    config,
+  );
 }

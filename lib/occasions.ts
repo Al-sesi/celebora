@@ -56,6 +56,7 @@ export const occasionCategories: OccasionCategory[] = [
       "portrait_4_3",
     ),
     subOccasions: [
+      { slug: "birthday", name: "Birthday" },
       { slug: "childrens-birthday", name: "Children's Birthday" },
       { slug: "first-birthday", name: "First Birthday" },
       { slug: "sweet-sixteen", name: "Sweet Sixteen" },
@@ -174,6 +175,7 @@ export const occasionCategories: OccasionCategory[] = [
       "portrait_4_3",
     ),
     subOccasions: [
+      { slug: "corporate-event", name: "Corporate Event" },
       { slug: "conference", name: "Conference" },
       { slug: "company-launch", name: "Company Launch" },
       { slug: "product-launch", name: "Product Launch" },

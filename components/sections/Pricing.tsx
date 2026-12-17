@@ -1,11 +1,15 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { PromotionPrice } from "@/components/sections/PromotionPrice";
 import { formatDurationDays, priceLabelFor, type Package } from "@/lib/packages";
 import { getPlatformSettings, listPublicPackages } from "@/lib/packages-server";
+import { resolvePromotionsByPackage, type PublicPromotionPrice } from "@/lib/promotions";
+import { listActivePromotions } from "@/lib/promotions-server";
 
 /**
  * Pricing is read from the database on every request — admins change packages
@@ -39,7 +43,15 @@ function PricingSkeleton() {
 }
 
 async function PricingContent() {
-  const [packages, settings] = await Promise.all([listPublicPackages(), getPlatformSettings()]);
+  await connection();
+  const now = new Date();
+  const [packages, settings, activePromotions] = await Promise.all([
+    listPublicPackages(),
+    getPlatformSettings(),
+    listActivePromotions(now),
+  ]);
+  const promotions = resolvePromotionsByPackage(activePromotions, packages, now);
+  const serverNowMs = now.getTime();
 
   return (
     <>
@@ -62,7 +74,7 @@ async function PricingContent() {
         >
           {packages.map((pkg, index) => (
             <Reveal key={pkg.id} delay={((index % 3) + 1) as 1 | 2 | 3} className="h-full">
-              <PlanCard pkg={pkg} />
+              <PlanCard pkg={pkg} promo={promotions[pkg.slug] ?? null} serverNowMs={serverNowMs} />
             </Reveal>
           ))}
         </div>
@@ -75,10 +87,11 @@ async function PricingContent() {
   );
 }
 
-function PlanCard({ pkg }: { pkg: Package }) {
+function PlanCard({ pkg, promo, serverNowMs }: { pkg: Package; promo: PublicPromotionPrice | null; serverNowMs: number }) {
   const dark = pkg.featured;
   const duration = formatDurationDays(pkg.hosting_duration_days);
   const subline = [pkg.billing_note, duration ? `${duration} online` : ""].filter(Boolean).join(" · ");
+  const normalPriceLabel = priceLabelFor(pkg);
 
   return (
     <div
@@ -106,10 +119,14 @@ function PlanCard({ pkg }: { pkg: Package }) {
       <h3 className={`font-display text-[1.9rem] leading-none ${dark ? "text-ivory" : "text-ink"}`}>{pkg.name}</h3>
       <p className={`mt-3 text-[0.9rem] leading-relaxed ${dark ? "text-ivory/65" : "text-muted"}`}>{pkg.tagline}</p>
 
-      <div className="mt-7">
-        <p className={`font-display text-[1.5rem] leading-tight ${dark ? "text-gold-soft" : "text-gold-deep"}`}>{priceLabelFor(pkg)}</p>
-        <p className={`mt-1 text-[0.75rem] uppercase tracking-[0.16em] ${dark ? "text-ivory/45" : "text-muted/80"}`}>{subline}</p>
-      </div>
+      {promo ? (
+        <PromotionPrice promo={promo} normalPriceLabel={normalPriceLabel} subline={subline} serverNowMs={serverNowMs} dark={dark} />
+      ) : (
+        <div className="mt-7">
+          <p className={`font-display text-[1.5rem] leading-tight ${dark ? "text-gold-soft" : "text-gold-deep"}`}>{normalPriceLabel}</p>
+          <p className={`mt-1 text-[0.75rem] uppercase tracking-[0.16em] ${dark ? "text-ivory/45" : "text-muted/80"}`}>{subline}</p>
+        </div>
+      )}
 
       <div className={`my-7 h-px w-full ${dark ? "bg-ivory/12" : "bg-line"}`} />
 

@@ -223,9 +223,13 @@ export async function fulfillTransaction(
       reference: claimed.reference,
       package_slug: claimed.package_slug,
       amount_minor: claimed.amount_minor,
+      original_amount_minor: claimed.original_amount_minor,
       currency: claimed.currency,
       channel: claimed.channel,
       discount_code: claimed.discount_code ?? null,
+      promotion_id: claimed.promotion_id ?? null,
+      promotion_name: claimed.promotion_name ?? null,
+      promotion_discount_minor: claimed.promotion_discount_minor,
     },
   });
 
@@ -395,7 +399,16 @@ export async function fulfillFreeTransaction(txn: TransactionRecord): Promise<Fu
     action: "payment.success",
     targetType: "transaction",
     targetId: claimed.id,
-    detail: { reference: claimed.reference, package_slug: claimed.package_slug, amount_minor: 0, discount_code: claimed.discount_code ?? null },
+    detail: {
+      reference: claimed.reference,
+      package_slug: claimed.package_slug,
+      amount_minor: claimed.amount_minor,
+      original_amount_minor: claimed.original_amount_minor,
+      discount_code: claimed.discount_code ?? null,
+      promotion_id: claimed.promotion_id ?? null,
+      promotion_name: claimed.promotion_name ?? null,
+      promotion_discount_minor: claimed.promotion_discount_minor,
+    },
   });
   return { ok: true, alreadyProcessed: false, transaction: claimed, expiresAt: granted.expiresAt, packageName: claimed.package_name };
 }

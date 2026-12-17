@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Hero } from "@/components/sections/Hero";
 import { Occasions } from "@/components/sections/Occasions";
 import { Templates } from "@/components/sections/Templates";
@@ -8,28 +9,32 @@ import { Pricing } from "@/components/sections/Pricing";
 import { Craft } from "@/components/sections/Craft";
 import { Faq } from "@/components/sections/Faq";
 import { CtaBand } from "@/components/sections/CtaBand";
-import { siteConfig } from "@/lib/site";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { faqJsonLd, seoMetadata, softwareApplicationJsonLd } from "@/lib/seo";
+import { DEFAULT_HOMEPAGE_DESCRIPTION, DEFAULT_SITE_TITLE } from "@/lib/seo-config";
+import { getSeoConfig } from "@/lib/seo-server";
+import { faqs, siteConfig } from "@/lib/site";
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: siteConfig.name,
-  url: siteConfig.url,
-  description: siteConfig.description,
-  publisher: {
-    "@type": "Organization",
-    name: siteConfig.name,
-    email: siteConfig.email,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getSeoConfig();
+  const title = config.homepageTitle || DEFAULT_SITE_TITLE;
+  const description = config.homepageDescription || DEFAULT_HOMEPAGE_DESCRIPTION;
+  return seoMetadata(
+    {
+      title: { absolute: title },
+      description,
+      path: "/",
+      imageAlt: `${config.organisationName || siteConfig.name} — celebration websites`,
+    },
+    config,
+  );
+}
 
-export default function HomePage() {
+export default async function HomePage() {
+  const config = await getSeoConfig();
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={[softwareApplicationJsonLd(config), faqJsonLd(faqs)]} />
       <Hero />
       <div className="cv-section"><Occasions /></div>
       <div className="cv-section"><Templates /></div>

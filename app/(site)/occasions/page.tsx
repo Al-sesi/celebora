@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -6,17 +7,24 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { PageHeader } from "@/components/site/PageHeader";
 import { CtaBand } from "@/components/sections/CtaBand";
+import { breadcrumbJsonLd } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo-server";
 import { occasions } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Occasions",
-  description:
-    "From weddings and naming ceremonies to graduations, corporate galas and family reunions — create a beautiful website for every kind of celebration.",
-};
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    title: "Occasions",
+    description:
+      "From weddings and naming ceremonies to graduations, corporate galas and family reunions — create a beautiful website for every kind of celebration.",
+    path: "/occasions",
+    imageAlt: "Celebrations of every kind — weddings, birthdays, graduations, naming ceremonies and corporate events",
+  });
+}
 
 export default function OccasionsPage() {
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Occasions", path: "/occasions" }])} />
       <PageHeader
         eyebrow="Every occasion"
         eyebrowIcon="heart"

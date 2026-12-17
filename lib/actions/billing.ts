@@ -7,6 +7,8 @@ import { initializeTransaction, isPaystackConfigured } from "@/lib/paystack";
 import { generatePaymentReference } from "@/lib/paystack-signature";
 import { rateLimited } from "@/lib/rate-limit";
 import { countDiscountUses, fulfillFreeTransaction } from "@/lib/payments-server";
+import { getActivePromotionForPackage } from "@/lib/promotions-server";
+import type { PublicPromotionPrice } from "@/lib/promotions";
 import { rowToTransaction } from "@/lib/billing";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/supabase/env";
@@ -70,6 +72,21 @@ export async function startCheckout(input: {
     }
   }
 
+  // Promotional pricing is resolved here, on the server, at checkout time.
+  // A missing, paused, scheduled, expired or deleted promotion falls back to
+  // the catalogue price; the browser never supplies an amount.
+  const checkoutNow = new Date();
+  let promotion: PublicPromotionPrice | null = null;
+  try {
+    promotion = await getActivePromotionForPackage(pkg, checkoutNow);
+  } catch {
+    promotion = null;
+  }
+  const catalogueMinor = pkg.price_minor;
+  const promotionPriceMinor = promotion ? Math.min(catalogueMinor, Math.max(0, promotion.discountedMinor)) : null;
+  const baseMinor = promotionPriceMinor ?? catalogueMinor;
+  const promotionMinor = promotionPriceMinor !== null ? Math.max(0, catalogueMinor - promotionPriceMinor) : 0;
+
   let discountMinor = 0;
   let discountRow: DiscountRow | null = null;
   const rawCode = String(input.discountCode ?? "").trim().toUpperCase().slice(0, 40);
@@ -95,14 +112,15 @@ export async function startCheckout(input: {
     const check = validateDiscountForPurchase({
       discount: discountLike,
       packageSlug: pkg.slug,
-      priceMinor: pkg.price_minor,
+      priceMinor: baseMinor,
       usesSoFar,
     });
     if (!check.ok) return { ok: false, error: check.error };
     discountMinor = check.discountMinor;
   }
 
-  const finalMinor = Math.max(0, pkg.price_minor - discountMinor);
+  const totalDiscountMinor = Math.min(catalogueMinor, promotionMinor + discountMinor);
+  const finalMinor = Math.max(0, catalogueMinor - totalDiscountMinor);
   const reference = generatePaymentReference();
 
   try {
@@ -116,15 +134,33 @@ export async function startCheckout(input: {
         package_slug: pkg.slug,
         package_name: pkg.name,
         amount_minor: finalMinor,
+        original_amount_minor: catalogueMinor,
         currency: pkg.currency,
         status: "pending",
         channel: null,
         discount_id: discountRow?.id ?? null,
         discount_code: discountRow?.code ?? null,
-        discount_amount_minor: discountMinor,
+        discount_amount_minor: totalDiscountMinor,
+        promotion_id: promotion?.promotionId ?? null,
+        promotion_name: promotion?.promotionName ?? null,
+        promotion_discount_minor: promotionMinor,
         customer_email: email,
         metadata: {
-          original_amount_minor: pkg.price_minor,
+          original_amount_minor: catalogueMinor,
+          promotion: promotion
+            ? {
+                id: promotion.promotionId,
+                name: promotion.promotionName,
+                message: promotion.message,
+                discount_type: promotion.discountType,
+                discount_value: promotion.discountValue,
+                original_minor: promotion.originalMinor,
+                discounted_minor: promotion.discountedMinor,
+                saved_minor: promotionMinor,
+                expires_at: promotion.expiresAt,
+              }
+            : null,
+          code_discount_minor: discountMinor,
           package_snapshot: {
             name: pkg.name,
             hosting_duration_days: pkg.hosting_duration_days,
@@ -165,6 +201,7 @@ export async function startCheckout(input: {
         package_slug: pkg.slug,
         project_id: projectId,
         discount_code: discountRow?.code ?? null,
+        promotion_id: promotion?.promotionId ?? null,
       },
     });
 

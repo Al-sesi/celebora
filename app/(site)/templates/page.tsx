@@ -1,21 +1,29 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { Container } from "@/components/ui/Container";
 import { PageHeader } from "@/components/site/PageHeader";
 import { TemplateExplorer } from "@/components/site/TemplateExplorer";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { occasionCategories } from "@/lib/occasions";
+import { breadcrumbJsonLd } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo-server";
 import { listPublicTemplateCards } from "@/lib/template-catalog";
 
-export const metadata: Metadata = {
-  title: "Explore Templates",
-  description:
-    "Browse beautiful celebration website designs — luxury wedding, minimalist, traditional African, romantic floral, modern birthday, graduation, corporate and classic vintage.",
-};
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    title: "Explore Templates",
+    description:
+      "Browse beautiful celebration website designs — luxury wedding, minimalist, traditional African, romantic floral, modern birthday, graduation, corporate and classic vintage.",
+    path: "/templates",
+    imageAlt: "Celebora celebration website templates",
+  });
+}
 
 export default function TemplatesPage() {
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Templates", path: "/templates" }])} />
       <PageHeader
         eyebrow="Website designs"
         eyebrowIcon="layout"

@@ -1248,6 +1248,7 @@ export function defaultSettingsFor(categorySlug: string, templateSlug: string): 
       galleryAccess: "public",
       downloadsEnabled: true,
       guestUploadsEnabled: false,
+      searchIndexing: true,
     },
   };
 }

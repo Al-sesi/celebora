@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -6,6 +7,10 @@ import { AccountSuspended } from "@/components/dashboard/AccountSuspended";
 import { isAdminRole } from "@/lib/admin-permissions";
 import { getOwnerSession } from "@/lib/projects-server";
 import { signStoragePaths } from "@/lib/public-site";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (

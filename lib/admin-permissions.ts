@@ -25,11 +25,17 @@ export type Permission =
   | "packages.manage"
   | "discounts.view"
   | "discounts.manage"
+  | "promotions.view"
+  | "promotions.manage"
   | "payments.view"
   | "payments.manage"
   | "storage.view"
   | "storage.manage"
   | "settings.manage"
+  | "seo.view"
+  | "seo.manage"
+  | "blog.view"
+  | "blog.manage"
   | "audit.view";
 
 const SUPPORT: Permission[] = [
@@ -57,7 +63,13 @@ const ADMIN: Permission[] = [
   "packages.manage",
   "discounts.view",
   "discounts.manage",
+  "promotions.view",
+  "promotions.manage",
   "payments.manage",
+  "seo.view",
+  "seo.manage",
+  "blog.view",
+  "blog.manage",
   "audit.view",
 ];
 

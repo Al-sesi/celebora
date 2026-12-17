@@ -8,7 +8,7 @@ import { getOwnerProject, getOwnerSession } from "@/lib/projects-server";
 import { projectOccasionName, signStoragePaths } from "@/lib/public-site";
 import { getTemplate } from "@/lib/templates";
 
-export const metadata: Metadata = { title: "Website Details" };
+export const metadata: Metadata = { title: "Website Details", robots: { index: false, follow: false } };
 
 export default function CreateDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -32,9 +32,9 @@ export default function CreateDetailsPage({ params }: { params: Promise<{ id: st
 
 async function DetailsLoader({ params }: { params: Promise<{ id: string }> }) {
   await connection();
-  const session = await getOwnerSession();
-  if (!session) redirect("/login?next=/create");
   const { id } = await params;
+  const session = await getOwnerSession();
+  if (!session) redirect(`/login?next=${encodeURIComponent(`/create/${id}`)}`);
   const project = await getOwnerProject(id);
   if (!project || project.owner_id !== session.user.id) redirect("/dashboard");
 

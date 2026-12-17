@@ -4,18 +4,22 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
+import { PromotionPrice } from "@/components/sections/PromotionPrice";
 import { Notice, inputClass, labelClass } from "@/components/editor/ui";
 import { startCheckout } from "@/lib/actions/billing";
 import { effectiveTransactionStatus, channelLabel, type TransactionRecord } from "@/lib/billing";
 import { formatMoney } from "@/lib/currencies";
 import { formatBytes } from "@/lib/format";
 import { priceLabelFor, formatDurationDays, STATUS_LABELS, type EffectivePlan, type Entitlements, type Package } from "@/lib/packages";
+import type { PublicPromotionPrice } from "@/lib/promotions";
 import type { StorageUsage } from "@/lib/packages-server";
 
 type Props = {
   effective: EffectivePlan;
   entitlements: Entitlements;
   packages: Package[];
+  promotions: Record<string, PublicPromotionPrice>;
+  serverNowMs: number;
   usage: StorageUsage;
   transactions: TransactionRecord[];
   projectId?: string | null;
@@ -54,7 +58,7 @@ const TXN_STATUS_STYLE: Record<string, string> = {
   refunded: "bg-[#eef0f7] text-[#3a4780]",
 };
 
-export function BillingPanel({ effective, entitlements, packages, usage, transactions, projectId, preselect, backHref, backLabel, nowMs }: Props) {
+export function BillingPanel({ effective, entitlements, packages, promotions, serverNowMs, usage, transactions, projectId, preselect, backHref, backLabel, nowMs }: Props) {
   const router = useRouter();
   const [discountCode, setDiscountCode] = useState("");
   const [busySlug, setBusySlug] = useState<string | null>(null);
@@ -273,6 +277,8 @@ export function BillingPanel({ effective, entitlements, packages, usage, transac
           <div className={`mt-6 grid gap-4 ${activePackages.length === 1 ? "md:grid-cols-1" : activePackages.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
             {activePackages.map((pkg) => {
               const current = effective.status === "active" && effective.planSlug === pkg.slug;
+              const promo = promotions[pkg.slug] ?? null;
+              const subline = [pkg.billing_note, formatDurationDays(pkg.hosting_duration_days) ? `${formatDurationDays(pkg.hosting_duration_days)} online` : ""].filter(Boolean).join(" · ");
               return (
                 <div
                   key={pkg.id}
@@ -301,14 +307,18 @@ export function BillingPanel({ effective, entitlements, packages, usage, transac
                     </div>
                   </div>
                   <p className={`mt-1.5 text-[0.8rem] leading-relaxed ${pkg.featured ? "text-ivory/65" : "text-muted"}`}>{pkg.tagline}</p>
-                  <div className="mt-3">
-                    <span className={`font-display text-[1.55rem] leading-none ${pkg.featured ? "text-gold-soft" : "text-gold-deep"}`}>
-                      {priceLabelFor(pkg)}
-                    </span>
-                    <p className={`mt-1.5 text-[0.7rem] uppercase tracking-[0.14em] ${pkg.featured ? "text-ivory/50" : "text-muted/80"}`}>
-                      {[pkg.billing_note, formatDurationDays(pkg.hosting_duration_days) ? `${formatDurationDays(pkg.hosting_duration_days)} online` : ""].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
+                  {promo ? (
+                    <PromotionPrice promo={promo} normalPriceLabel={priceLabelFor(pkg)} subline={subline} serverNowMs={serverNowMs} dark={pkg.featured} className="mt-3" />
+                  ) : (
+                    <div className="mt-3">
+                      <span className={`font-display text-[1.55rem] leading-none ${pkg.featured ? "text-gold-soft" : "text-gold-deep"}`}>
+                        {priceLabelFor(pkg)}
+                      </span>
+                      <p className={`mt-1.5 text-[0.7rem] uppercase tracking-[0.14em] ${pkg.featured ? "text-ivory/50" : "text-muted/80"}`}>
+                        {subline}
+                      </p>
+                    </div>
+                  )}
                   <ul className="mt-4 flex flex-1 flex-col gap-2">
                     {pkg.features.slice(0, 6).map((feature) => (
                       <li key={feature} className="flex items-start gap-2">
@@ -393,7 +403,10 @@ export function BillingPanel({ effective, entitlements, packages, usage, transac
                       <td className="px-3 py-3 text-right font-medium text-ink">
                         {formatMoney(txn.amount_minor, txn.currency)}
                         {txn.discount_amount_minor > 0 ? (
-                          <span className="block text-[0.72rem] font-normal text-muted">−{formatMoney(txn.discount_amount_minor, txn.currency)} {txn.discount_code ?? "discount"}</span>
+                          <span className="block text-[0.72rem] font-normal text-muted">
+                            −{formatMoney(txn.discount_amount_minor, txn.currency)}{" "}
+                            {txn.discount_code ?? (txn.promotion_discount_minor > 0 ? txn.promotion_name || "promotion" : "discount")}
+                          </span>
                         ) : null}
                       </td>
                       <td className="px-3 py-3 text-muted">{txn.channel ? channelLabel(txn.channel) : "—"}</td>

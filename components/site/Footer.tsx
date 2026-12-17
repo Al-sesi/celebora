@@ -19,7 +19,7 @@ export async function Footer() {
       />
 
       <Container className="relative py-16 lg:py-20">
-        <div className="grid gap-12 lg:grid-cols-[1.4fr_2fr]">
+        <div className="grid gap-12 lg:grid-cols-[1fr_2.4fr]">
           <div className="max-w-sm">
             <Logo tone="light" />
             <p className="mt-5 text-[0.95rem] leading-relaxed text-ivory/65">
@@ -27,7 +27,7 @@ export async function Footer() {
             </p>
           </div>
 
-          <div className="grid gap-10 sm:grid-cols-3">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             {footerColumns.map((column) => (
               <div key={column.title}>
                 <h3 className="font-sans text-[0.7rem] font-semibold uppercase tracking-[0.22em] text-gold-soft">

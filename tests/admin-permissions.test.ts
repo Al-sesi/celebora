@@ -26,11 +26,17 @@ const ALL_PERMISSIONS: Permission[] = [
   "packages.manage",
   "discounts.view",
   "discounts.manage",
+  "promotions.view",
+  "promotions.manage",
   "payments.view",
   "payments.manage",
   "storage.view",
   "storage.manage",
   "settings.manage",
+  "seo.view",
+  "seo.manage",
+  "blog.view",
+  "blog.manage",
   "audit.view",
 ];
 
@@ -79,6 +85,10 @@ describe("admin roles and permissions", () => {
     expect(can("admin", "payments.manage")).toBe(true);
     expect(can("admin", "users.manage")).toBe(true);
     expect(can("admin", "audit.view")).toBe(true);
+    expect(can("admin", "seo.manage")).toBe(true);
+    expect(can("admin", "blog.manage")).toBe(true);
+    expect(can("moderator", "seo.view")).toBe(false);
+    expect(can("support", "blog.view")).toBe(false);
     expect(can("admin", "roles.manage")).toBe(false);
     expect(can("admin", "settings.manage")).toBe(false);
   });

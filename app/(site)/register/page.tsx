@@ -6,6 +6,7 @@ import { RegisterForm } from "@/components/forms/AuthForms";
 export const metadata: Metadata = {
   title: "Create your account",
   description: "Create a Celebora account to build and publish your celebration website.",
+  robots: { index: false, follow: false },
 };
 
 export default function RegisterPage() {

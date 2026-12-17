@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { BillingPanel } from "@/components/dashboard/BillingPanel";
 import { getAccountPlanState } from "@/lib/entitlements";
 import { getStorageUsage } from "@/lib/packages-server";
+import { resolvePromotionsByPackage } from "@/lib/promotions";
+import { listActivePromotions } from "@/lib/promotions-server";
 import { listUserTransactions, sweepStalePendingTransactions } from "@/lib/payments-server";
 import { getOwnerSession, isUuid } from "@/lib/projects-server";
 
@@ -34,6 +36,11 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
     listUserTransactions(session.profile.id, 100),
   ]);
 
+  const now = new Date();
+  const activePromotions = await listActivePromotions(now);
+  const promotions = resolvePromotionsByPackage(activePromotions, state.packages, now);
+  const serverNowMs = now.getTime();
+
   const nextParam =
     typeof sp.next === "string" && sp.next.startsWith("/") && !sp.next.startsWith("//") && !sp.next.startsWith("/\\") ? sp.next : null;
   const projectId = typeof sp.project === "string" && isUuid(sp.project) ? sp.project : null;
@@ -48,6 +55,8 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
       effective={state.effective}
       entitlements={state.entitlements}
       packages={state.packages}
+      promotions={promotions}
+      serverNowMs={serverNowMs}
       usage={usage}
       transactions={transactions}
       projectId={projectId}

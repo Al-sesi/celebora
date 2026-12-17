@@ -844,6 +844,81 @@ export async function listAdminDiscounts(): Promise<AdminDiscountRow[]> {
 }
 
 /* ---------------------------------------------------------------------------
+   Promotions
+--------------------------------------------------------------------------- */
+
+export type AdminPromotionItemRow = {
+  packageSlug: string;
+  originalMinor: number;
+  discountedMinor: number;
+  currency: string;
+};
+
+export type AdminPromotionRow = {
+  id: string;
+  name: string;
+  description: string;
+  message: string;
+  discountType: "percent" | "fixed";
+  discountValue: number;
+  startsAt: string | null;
+  expiresAt: string;
+  active: boolean;
+  activatedAt: string | null;
+  items: AdminPromotionItemRow[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export async function listAdminPromotions(): Promise<AdminPromotionRow[]> {
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data, error } = await admin.from("promotions").select("*").order("created_at", { ascending: false }).limit(300);
+    if (error || !Array.isArray(data)) return [];
+    const rows = data as Record<string, unknown>[];
+    if (rows.length === 0) return [];
+
+    const ids = rows.map((row) => String(row.id ?? ""));
+    const { data: itemRows } = await admin
+      .from("promotion_packages")
+      .select("*")
+      .in("promotion_id", ids)
+      .order("created_at", { ascending: true });
+
+    const itemsByPromotion = new Map<string, AdminPromotionItemRow[]>();
+    for (const item of (itemRows ?? []) as Record<string, unknown>[]) {
+      const promotionId = String(item.promotion_id ?? "");
+      const list = itemsByPromotion.get(promotionId) ?? [];
+      list.push({
+        packageSlug: str(item.package_slug),
+        originalMinor: Math.max(0, Math.round(Number(item.original_price_minor) || 0)),
+        discountedMinor: Math.max(0, Math.round(Number(item.discounted_price_minor) || 0)),
+        currency: (str(item.currency) || "NGN").toUpperCase(),
+      });
+      itemsByPromotion.set(promotionId, list);
+    }
+
+    return rows.map((row) => ({
+      id: String(row.id ?? ""),
+      name: str(row.name),
+      description: str(row.description),
+      message: str(row.message) || "Limited-Time Offer",
+      discountType: row.discount_type === "fixed" ? "fixed" : "percent",
+      discountValue: Math.max(0, Math.round(Number(row.value) || 0)),
+      startsAt: typeof row.starts_at === "string" ? row.starts_at : null,
+      expiresAt: typeof row.expires_at === "string" ? row.expires_at : "",
+      active: row.active === true,
+      activatedAt: typeof row.activated_at === "string" ? row.activated_at : null,
+      items: itemsByPromotion.get(String(row.id ?? "")) ?? [],
+      createdAt: String(row.created_at ?? ""),
+      updatedAt: String(row.updated_at ?? ""),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Email log & audit log
 --------------------------------------------------------------------------- */
 

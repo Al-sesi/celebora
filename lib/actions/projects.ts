@@ -3,7 +3,7 @@
 import { createSupabaseAdminClient, createSupabaseServerClient, getAuthUser } from "@/lib/supabase/server";
 import { hashPassword } from "@/lib/security";
 import { slugify, validateSlug } from "@/lib/slug";
-import { normaliseContent, occasionLabel, isOccasionCategorySlug } from "@/lib/occasions";
+import { normaliseContent, occasionLabel, isOccasionCategorySlug, getOccasionCategory } from "@/lib/occasions";
 import { defaultSettingsFor } from "@/lib/templates";
 import { buildDefaultContent } from "@/lib/demo";
 import { logActivity } from "@/lib/analytics-server";
@@ -20,7 +20,7 @@ async function suspendedOwnerError(): Promise<string | null> {
   return session?.profile.suspended_at ? "This account is suspended. Please contact support." : null;
 }
 
-export type ProjectActionResult = { ok: boolean; error?: string; id?: string; slug?: string };
+export type ProjectActionResult = { ok: boolean; error?: string; id?: string; slug?: string; reused?: boolean };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
@@ -82,6 +82,7 @@ export async function createProjectDraft(input: {
   occasionSlug: string;
   customOccasion?: string;
   templateSlug: string;
+  reuseId?: string;
 }): Promise<ProjectActionResult> {
   const user = await getAuthUser();
   if (!user) return { ok: false, error: "Please sign in to create a website." };
@@ -89,6 +90,11 @@ export async function createProjectDraft(input: {
   if (suspended) return { ok: false, error: suspended };
 
   if (!isOccasionCategorySlug(input.category)) return { ok: false, error: "Please choose an occasion." };
+  const category = getOccasionCategory(input.category);
+  const occasionSlug = String(input.occasionSlug ?? "");
+  if (occasionSlug !== "custom" && !category.subOccasions.some((sub) => sub.slug === occasionSlug)) {
+    return { ok: false, error: "Please choose an occasion." };
+  }
   const catalog = await getCatalog();
   const template = catalog.find((t) => t.slug === input.templateSlug);
   if (!template) return { ok: false, error: "Please choose a template." };
@@ -98,23 +104,42 @@ export async function createProjectDraft(input: {
   }
 
   const customOccasion = String(input.customOccasion ?? "").trim().slice(0, 60);
-  if (input.occasionSlug === "custom" && customOccasion.length < 2) {
+  if (occasionSlug === "custom" && customOccasion.length < 2) {
     return { ok: false, error: "Please name your occasion." };
   }
+  const storedCustom = occasionSlug === "custom" ? customOccasion : null;
+  const reuseId = typeof input.reuseId === "string" && isUuid(input.reuseId) ? input.reuseId : null;
 
   try {
     const supabase = await createSupabaseServerClient();
-    const content = buildDefaultContent(input.category, input.occasionSlug, customOccasion || null);
-    const settings = defaultSettingsFor(input.category, template.slug);
+    if (reuseId) {
+      const { data: existing } = await supabase
+        .from("projects")
+        .select("id, status, template_slug, occasion_category, occasion_slug, custom_occasion")
+        .eq("id", reuseId)
+        .maybeSingle();
+      if (
+        existing &&
+        existing.status === "draft" &&
+        existing.template_slug === template.slug &&
+        existing.occasion_category === category.slug &&
+        existing.occasion_slug === occasionSlug &&
+        (existing.custom_occasion ?? null) === storedCustom
+      ) {
+        return { ok: true, id: existing.id, reused: true };
+      }
+    }
+    const content = buildDefaultContent(category.slug, occasionSlug, storedCustom);
+    const settings = defaultSettingsFor(category.slug, template.slug);
     const { data, error } = await supabase
       .from("projects")
       .insert({
         owner_id: user.id,
         title: content.title,
         slug: null,
-        occasion_category: input.category,
-        occasion_slug: input.occasionSlug,
-        custom_occasion: input.occasionSlug === "custom" ? customOccasion : null,
+        occasion_category: category.slug,
+        occasion_slug: occasionSlug,
+        custom_occasion: storedCustom,
         template_slug: template.slug,
         status: "draft",
         content,
@@ -235,8 +260,10 @@ export async function saveProject(input: {
         ...merged.privacy,
         downloadsEnabled: merged.privacy.downloadsEnabled !== false,
         guestUploadsEnabled: Boolean(merged.privacy.guestUploadsEnabled),
+        searchIndexing: merged.privacy.searchIndexing !== false,
       };
       patch.settings = merged;
+      patch.search_indexing = merged.privacy.searchIndexing;
     }
 
     if (typeof input.templateSlug === "string" && /^[a-z0-9-]{2,60}$/.test(input.templateSlug) && input.templateSlug !== existing.template_slug) {

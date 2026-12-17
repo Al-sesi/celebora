@@ -11,17 +11,27 @@ import { TemplateGrid } from "@/components/site/TemplateGrid";
 import { getTemplateLock, requiredPackageNames } from "@/lib/entitlements";
 import { listPackages } from "@/lib/packages-server";
 import { getCatalog, resolvePublicTemplate, toTemplateCard } from "@/lib/template-catalog";
+import { getSeoConfig } from "@/lib/seo-server";
+import { breadcrumbJsonLd, seoMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/JsonLd";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/templates/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const template = await resolvePublicTemplate(slug);
-  if (!template) return { title: "Template" };
-  return {
-    title: `${template.name} — ${template.style} Template`,
-    description: template.description,
-  };
+  if (!template) return { title: "Template not found", robots: { index: false, follow: false } };
+  const config = await getSeoConfig();
+  return seoMetadata(
+    {
+      title: `${template.name} — ${template.style} Template`,
+      description: template.description,
+      path: `/templates/${template.slug}`,
+      image: template.image,
+      imageAlt: `${template.name} — ${template.style} celebration website template preview`,
+    },
+    config,
+  );
 }
 
 export default function TemplateDetailPage({
@@ -47,6 +57,13 @@ async function TemplateDetail({ params }: { params: Promise<{ slug: string }> })
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Templates", path: "/templates" },
+          { name: template.name, path: `/templates/${template.slug}` },
+        ])}
+      />
       <section className="relative overflow-hidden pt-32 pb-16 sm:pt-36 lg:pt-40">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute -right-32 top-0 h-[28rem] w-[28rem] rounded-full bg-champagne/50 blur-[130px]" />

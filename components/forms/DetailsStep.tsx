@@ -141,7 +141,7 @@ export function DetailsStep({ project }: { project: DetailsProject }) {
 
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <Link href="/create" className="inline-flex items-center gap-1.5 text-[0.82rem] text-muted transition hover:text-ink">
+          <Link href="/create?reset=1" className="inline-flex items-center gap-1.5 text-[0.82rem] text-muted transition hover:text-ink">
             <Icon name="arrow-left" size={14} />
             Start over
           </Link>

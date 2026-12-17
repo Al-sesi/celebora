@@ -66,6 +66,7 @@ export function normaliseSettings(input: unknown, categorySlug: string, template
       galleryPasswordHash: typeof privacy.galleryPasswordHash === "string" ? privacy.galleryPasswordHash : undefined,
       downloadsEnabled: privacy.downloadsEnabled !== false,
       guestUploadsEnabled: Boolean(privacy.guestUploadsEnabled),
+      searchIndexing: privacy.searchIndexing !== false,
     },
   };
 }
@@ -73,6 +74,11 @@ export function normaliseSettings(input: unknown, categorySlug: string, template
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function rowToProject(row: any): Project {
   const categorySlug = String(row.occasion_category ?? "other") as OccasionCategorySlug;
+  const templateSlug = row.template_slug ?? "aurelia";
+  // The search-indexing preference lives in its own column so the sitemap and
+  // admin can read it cheaply; inject it so normalised settings always match.
+  const rawSettings = row.settings && typeof row.settings === "object" ? (row.settings as Record<string, unknown>) : {};
+  const rawPrivacy = rawSettings.privacy && typeof rawSettings.privacy === "object" ? (rawSettings.privacy as Record<string, unknown>) : {};
   return {
     id: row.id,
     owner_id: row.owner_id,
@@ -81,10 +87,14 @@ export function rowToProject(row: any): Project {
     occasion_category: categorySlug,
     occasion_slug: row.occasion_slug ?? "",
     custom_occasion: row.custom_occasion ?? null,
-    template_slug: row.template_slug ?? "aurelia",
+    template_slug: templateSlug,
     status: row.status === "published" ? "published" : "draft",
     content: normaliseContent(row.content),
-    settings: normaliseSettings(row.settings, categorySlug, row.template_slug ?? "aurelia"),
+    settings: normaliseSettings(
+      { ...rawSettings, privacy: { ...rawPrivacy, searchIndexing: row.search_indexing !== false } },
+      categorySlug,
+      templateSlug,
+    ),
     published_at: row.published_at ?? null,
     created_at: row.created_at,
     updated_at: row.updated_at,

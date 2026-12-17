@@ -113,6 +113,8 @@ export type PrivacySettings = {
   galleryPasswordHash?: string;
   downloadsEnabled: boolean;
   guestUploadsEnabled: boolean;
+  /** Owner preference for search engine listing of a published, public website. */
+  searchIndexing: boolean;
 };
 
 export type SiteSettings = {

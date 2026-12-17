@@ -48,6 +48,12 @@ async function ReceiptContent({ params }: { params: Params }) {
   const settings = await getPlatformSettings();
   const isReceipt = txn.status === "success" || txn.status === "refunded";
   const subtotalMinor = txn.amount_minor + txn.discount_amount_minor;
+  const discountLabel = [
+    txn.promotion_discount_minor > 0 ? txn.promotion_name || "Promotion" : "",
+    txn.discount_code ? `code ${txn.discount_code}` : "",
+  ]
+    .filter(Boolean)
+    .join(" + ");
   const issued = txn.paid_at || txn.verified_at || txn.created_at;
   const dateLabel = new Date(issued).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const timeLabel = new Date(issued).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -118,7 +124,7 @@ async function ReceiptContent({ params }: { params: Params }) {
                 </tr>
                 {txn.discount_amount_minor > 0 ? (
                   <tr>
-                    <td className="px-4 py-3.5 text-muted">Discount{txn.discount_code ? ` (${txn.discount_code})` : ""}</td>
+                    <td className="px-4 py-3.5 text-muted">Discount{discountLabel ? ` (${discountLabel})` : ""}</td>
                     <td className="px-4 py-3.5 text-right text-muted">−{formatMoney(txn.discount_amount_minor, txn.currency)}</td>
                   </tr>
                 ) : null}

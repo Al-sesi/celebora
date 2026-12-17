@@ -9,12 +9,16 @@ export type TransactionRecord = {
   package_slug: string;
   package_name: string;
   amount_minor: number;
+  original_amount_minor: number;
   currency: string;
   status: TransactionStatus;
   channel: string | null;
   discount_id: string | null;
   discount_code: string | null;
   discount_amount_minor: number;
+  promotion_id: string | null;
+  promotion_name: string | null;
+  promotion_discount_minor: number;
   customer_email: string | null;
   authorization_url: string | null;
   gateway_response: Record<string, unknown> | null;
@@ -27,6 +31,8 @@ export type TransactionRecord = {
 export function rowToTransaction(row: Record<string, unknown>): TransactionRecord {
   const status = String(row.status ?? "pending");
   const allowed: TransactionStatus[] = ["pending", "success", "failed", "abandoned", "refunded"];
+  const amountMinor = Number(row.amount_minor ?? 0);
+  const discountAmountMinor = Number(row.discount_amount_minor ?? 0);
   return {
     id: String(row.id ?? ""),
     reference: String(row.reference ?? ""),
@@ -35,13 +41,20 @@ export function rowToTransaction(row: Record<string, unknown>): TransactionRecor
     package_id: (row.package_id as string | null) ?? null,
     package_slug: String(row.package_slug ?? ""),
     package_name: String(row.package_name ?? ""),
-    amount_minor: Number(row.amount_minor ?? 0),
+    amount_minor: amountMinor,
+    original_amount_minor:
+      row.original_amount_minor === null || row.original_amount_minor === undefined
+        ? amountMinor + discountAmountMinor
+        : Number(row.original_amount_minor ?? 0) || amountMinor + discountAmountMinor,
     currency: String(row.currency ?? "NGN"),
     status: allowed.includes(status as TransactionStatus) ? (status as TransactionStatus) : "pending",
     channel: (row.channel as string | null) ?? null,
     discount_id: (row.discount_id as string | null) ?? null,
     discount_code: (row.discount_code as string | null) ?? null,
-    discount_amount_minor: Number(row.discount_amount_minor ?? 0),
+    discount_amount_minor: discountAmountMinor,
+    promotion_id: (row.promotion_id as string | null) ?? null,
+    promotion_name: (row.promotion_name as string | null) ?? null,
+    promotion_discount_minor: Number(row.promotion_discount_minor ?? 0),
     customer_email: (row.customer_email as string | null) ?? null,
     authorization_url: (row.authorization_url as string | null) ?? null,
     gateway_response:

@@ -6,6 +6,7 @@ import { LoginForm } from "@/components/forms/LoginForm";
 export const metadata: Metadata = {
   title: "Login",
   description: "Sign in to your celebration website account.",
+  robots: { index: false, follow: false },
 };
 
 export default function LoginPage() {

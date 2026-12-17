@@ -157,6 +157,19 @@ export function PrivacyTab({
         </div>
       </Panel>
 
+      <Panel title="Search engines & sharing" description="Choose whether search engines may list your website.">
+        <Toggle
+          checked={privacy.searchIndexing !== false}
+          onChange={(next) => setPrivacy({ searchIndexing: next })}
+          label="Allow search engines to list this website"
+          hint={
+            siteLocked
+              ? "Password-protected websites are never listed in search results, whatever this setting says. Remove the password to make the website eligible."
+              : "When on and your website is published, search engines and AI search tools may show it in results with a preview of its title, details and photo. Turn off to keep it out of search results — your link, gallery and data stay exactly as they are."
+          }
+        />
+      </Panel>
+
       <p className="text-[0.76rem] leading-relaxed text-muted">
         Photos and videos are stored privately and served through short-lived links. Password-protected pages cannot be
         reached by guessing file addresses.

@@ -632,6 +632,17 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
     ],
   },
   {
+    title: "Resources",
+    links: [
+      { label: "Blog & Guides", href: "/blog" },
+      { label: "Wedding Websites", href: "/wedding-website" },
+      { label: "Birthday Websites", href: "/birthday-website" },
+      { label: "Naming Ceremony Websites", href: "/naming-ceremony-website" },
+      { label: "Graduation Websites", href: "/graduation-website" },
+      { label: "Event Photo Sharing", href: "/event-photo-sharing" },
+    ],
+  },
+  {
     title: "Company",
     links: [
       { label: "Login", href: "/login" },
