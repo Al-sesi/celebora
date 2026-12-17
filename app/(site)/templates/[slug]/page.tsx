@@ -10,7 +10,7 @@ import { BrowserFrame } from "@/components/ui/BrowserFrame";
 import { TemplateGrid } from "@/components/site/TemplateGrid";
 import { getTemplateLock, requiredPackageNames } from "@/lib/entitlements";
 import { listPackages } from "@/lib/packages-server";
-import { getCatalog, resolvePublicTemplate, toTemplateCard } from "@/lib/template-catalog";
+import { getCatalog, relatedCatalogTemplates, resolvePublicTemplate, toTemplateCard } from "@/lib/template-catalog";
 import { getSeoConfig } from "@/lib/seo-server";
 import { breadcrumbJsonLd, seoMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -50,7 +50,7 @@ async function TemplateDetail({ params }: { params: Promise<{ slug: string }> })
   const template = all.find((item) => item.slug === slug);
   if (!template) notFound();
 
-  const related = all.filter((item) => item.slug !== template.slug).slice(0, 2).map(toTemplateCard);
+  const related = relatedCatalogTemplates(all, template.slug).map(toTemplateCard);
   const included = template.features.slice(0, 6);
   const requiredNames =
     template.packageSlugs.length > 0 ? requiredPackageNames(template.packageSlugs, await listPackages()) : [];

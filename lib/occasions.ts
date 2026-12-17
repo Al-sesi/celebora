@@ -103,6 +103,9 @@ export const occasionCategories: OccasionCategory[] = [
       { slug: "christening", name: "Christening" },
       { slug: "aqiqah", name: "Aqiqah" },
       { slug: "family-reunion", name: "Family Reunion" },
+      { slug: "school-reunion", name: "School Reunion" },
+      { slug: "class-reunion", name: "Class Reunion" },
+      { slug: "friends-reunion", name: "Friends Reunion" },
     ],
     defaultSections: ["intro", "message", "countdown", "events", "venue", "gallery", "rsvp"],
     contentFields: [

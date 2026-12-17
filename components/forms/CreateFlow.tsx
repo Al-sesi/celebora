@@ -35,7 +35,7 @@ import {
   type CreateDraft,
 } from "@/lib/create-flow";
 import { createProjectDraft } from "@/lib/actions/projects";
-import type { TemplateDef } from "@/lib/templates";
+import { templatesForOccasion, type TemplateDef } from "@/lib/templates";
 
 type Stage = "occasion" | "design";
 
@@ -114,16 +114,16 @@ export function CreateFlow({
     }
   }, [stage, ready, choice, router, draft]);
 
-  const categoryPool = useMemo(() => {
-    const categorySlug = choice?.category ?? null;
-    const matching = categorySlug ? templates.filter((t) => t.categories.includes(categorySlug)) : templates;
-    return categorySlug && matching.length > 0 ? matching : templates;
+  const occasionPool = useMemo(() => {
+    if (!choice) return templates;
+    const matching = templatesForOccasion(templates, choice.id);
+    return matching.length > 0 ? matching : templates;
   }, [choice, templates]);
-  const styles = useMemo(() => Array.from(new Set(categoryPool.map((t) => t.style))), [categoryPool]);
+  const styles = useMemo(() => Array.from(new Set(occasionPool.map((t) => t.style))), [occasionPool]);
   const activeStyle = style !== "All" && styles.includes(style) ? style : "All";
   const categoryTemplates = useMemo(
-    () => (activeStyle === "All" ? categoryPool : categoryPool.filter((t) => t.style === activeStyle)),
-    [activeStyle, categoryPool],
+    () => (activeStyle === "All" ? occasionPool : occasionPool.filter((t) => t.style === activeStyle)),
+    [activeStyle, occasionPool],
   );
 
   function applyDraft(next: CreateDraft, syncUrl = stage === "occasion") {

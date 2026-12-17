@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import type { TemplateDef } from "@/lib/templates";
 import { SIGNATURE_HEROES } from "./HeroesSignature";
+import { LUXE_HEROES } from "./HeroesLuxe";
+import { FAMILY_HEROES } from "./HeroesFamily";
+import { MILESTONE_HEROES } from "./HeroesMilestones";
 import {
   Anchors,
   Cover,
@@ -898,6 +901,9 @@ const HEROES: Record<TemplateDef["hero"], (props: HeroProps) => ReactNode> = {
   nocturne: HeroNocturne,
   celeste: HeroCeleste,
   ...SIGNATURE_HEROES,
+  ...LUXE_HEROES,
+  ...FAMILY_HEROES,
+  ...MILESTONE_HEROES,
 };
 
 export function Hero(props: HeroProps) {

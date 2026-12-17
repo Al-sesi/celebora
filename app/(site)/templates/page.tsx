@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/Container";
 import { PageHeader } from "@/components/site/PageHeader";
 import { TemplateExplorer } from "@/components/site/TemplateExplorer";
 import { CtaBand } from "@/components/sections/CtaBand";
-import { occasionCategories } from "@/lib/occasions";
+import { celebrationChoices } from "@/lib/celebrations";
 import { breadcrumbJsonLd } from "@/lib/seo";
 import { pageMetadata } from "@/lib/seo-server";
 import { listPublicTemplateCards } from "@/lib/template-catalog";
@@ -14,7 +14,7 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     title: "Explore Templates",
     description:
-      "Browse beautiful celebration website designs — luxury wedding, minimalist, traditional African, romantic floral, modern birthday, graduation, corporate and classic vintage.",
+      "Browse celebration website designs — weddings, birthdays, graduations, naming ceremonies, aqiqah, christenings, anniversaries, corporate events and more.",
     path: "/templates",
     imageAlt: "Celebora celebration website templates",
   });
@@ -51,10 +51,11 @@ async function TemplatesGrid() {
       </p>
     );
   }
-  const celebrations = occasionCategories.map((category) => ({
-    slug: category.slug,
-    label: category.shortTitle,
-    description: category.description,
+  const celebrations = celebrationChoices.map((choice) => ({
+    id: choice.id,
+    label: choice.label,
+    description: choice.description,
+    category: choice.category,
   }));
   return <TemplateExplorer items={items} celebrations={celebrations} />;
 }

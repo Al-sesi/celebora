@@ -21,6 +21,20 @@ export function TemplateCard({ template }: { template: Template }) {
               {template.occasion}
             </span>
           </div>
+          {(template.isNew || template.tier === "luxury") && (
+            <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+              {template.isNew && (
+                <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em] text-ink">
+                  New
+                </span>
+              )}
+              {template.tier === "luxury" && (
+                <span className="rounded-full border border-gold-soft/60 bg-ink/70 px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em] text-gold-soft backdrop-blur">
+                  Luxury
+                </span>
+              )}
+            </div>
+          )}
           <div className="absolute inset-x-0 bottom-0 p-4 text-center">
             <p className="font-display text-[1.35rem] leading-none text-ivory">
               {template.name}

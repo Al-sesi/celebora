@@ -229,6 +229,15 @@ export type Template = {
   accent: string;
   /** Celebration types the design suits, when the card comes from the live catalogue. */
   categories?: OccasionCategorySlug[];
+  /** Celebration choice ids the design was built for (see CELEBRATION_IDS). */
+  occasions?: string[];
+  /** Any-occasion designs that suit every celebration. */
+  versatile?: boolean;
+  /** Newly added to the collection. */
+  isNew?: boolean;
+  featured?: boolean;
+  popular?: boolean;
+  tier?: "classic" | "premium" | "luxury";
 };
 
 export const templates: Template[] = [

@@ -79,7 +79,70 @@ export type HeroKey =
   | "sovereign"
   | "seraphina"
   | "elysian"
-  | "mirage";
+  | "mirage"
+  | "reverie"
+  | "atelier"
+  | "cascade"
+  | "vows"
+  | "sprinkle"
+  | "gilded"
+  | "muse"
+  | "onyx"
+  | "evermore"
+  | "jubilee"
+  | "promise"
+  | "scholar"
+  | "honours"
+  | "oriki"
+  | "lullaby"
+  | "blossom"
+  | "halo"
+  | "nest"
+  | "grace"
+  | "sanctuary"
+  | "serene"
+  | "psalm"
+  | "barakah"
+  | "noor"
+  | "ameen"
+  | "summit"
+  | "launchpad"
+  | "accolade"
+  | "emeritus"
+  | "legacy"
+  | "encore"
+  | "homecoming"
+  | "alumni"
+  | "gather"
+  | "hearth"
+  | "abode"
+  | "porch"
+  | "praise"
+  | "sanctum"
+  | "faith"
+  | "remembrance"
+  | "eternal"
+  | "canvas";
+
+/** Celebration choice ids (see lib/celebrations.ts) a design can be targeted at. */
+export const CELEBRATION_IDS = [
+  "wedding",
+  "birthday",
+  "anniversary",
+  "graduation",
+  "naming-ceremony",
+  "engagement",
+  "baby-dedication",
+  "christening",
+  "aqiqah",
+  "corporate-event",
+  "retirement",
+  "reunion",
+  "housewarming",
+  "religious-celebration",
+  "memorial",
+  "other",
+] as const;
 
 export type TemplateDef = {
   slug: string;
@@ -97,6 +160,14 @@ export type TemplateDef = {
   hero: HeroKey;
   demoCategory: OccasionCategorySlug;
   demoOccasionSlug: string;
+  /** Celebration choice ids this design was made for (dedicated matching). */
+  occasions?: string[];
+  /** Key into the occasion-specific demo seeds in lib/demo.ts. */
+  demoOccasion?: string;
+  /** True for designs newly added to the library. */
+  isNew?: boolean;
+  /** True for designs that work for any celebration (shown after dedicated matches). */
+  versatile?: boolean;
   /** When set, only these paid plans may use the design (e.g. ["luxury"]). */
   packages?: string[];
 };
@@ -104,6 +175,7 @@ export type TemplateDef = {
 export const TEMPLATES: TemplateDef[] = [
   {
     slug: "aurelia",
+    occasions: ["wedding", "engagement", "anniversary"],
     name: "Aurelia",
     style: "Luxury",
     occasionLabel: "Weddings · Engagements",
@@ -140,6 +212,8 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "lumen",
+    occasions: ["wedding", "birthday", "anniversary", "graduation", "naming-ceremony", "engagement", "baby-dedication", "christening", "aqiqah", "corporate-event", "retirement", "reunion", "housewarming", "religious-celebration", "memorial", "other"],
+    versatile: true,
     name: "Lumen",
     style: "Minimalist",
     occasionLabel: "All occasions",
@@ -176,6 +250,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "adaeze",
+    occasions: ["wedding", "engagement", "naming-ceremony", "aqiqah", "christening", "baby-dedication", "religious-celebration", "birthday", "reunion"],
     name: "Adaeze",
     style: "Traditional African",
     occasionLabel: "Traditional ceremonies · Family",
@@ -212,6 +287,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "rosalie",
+    occasions: ["wedding", "engagement", "anniversary", "birthday", "naming-ceremony", "baby-dedication", "christening"],
     name: "Rosalie",
     style: "Romantic Floral",
     occasionLabel: "Weddings · Engagements · Birthdays",
@@ -248,6 +324,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "fete",
+    occasions: ["birthday"],
     name: "Fête",
     style: "Modern",
     occasionLabel: "Birthdays · Celebrations",
@@ -284,6 +361,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "laurel",
+    occasions: ["graduation"],
     name: "Laurel",
     style: "Elegant",
     occasionLabel: "Graduations · Awards",
@@ -320,6 +398,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "meridian",
+    occasions: ["corporate-event"],
     name: "Meridian",
     style: "Luxury Corporate",
     occasionLabel: "Corporate events · Conferences",
@@ -357,6 +436,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "heirloom",
+    occasions: ["anniversary", "memorial"],
     name: "Heirloom",
     style: "Vintage",
     occasionLabel: "Anniversaries · Memorials",
@@ -394,6 +474,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "monarch",
+    occasions: ["wedding", "anniversary", "engagement", "corporate-event"],
     name: "Monarch",
     style: "Royal",
     occasionLabel: "Weddings · Anniversaries",
@@ -431,6 +512,8 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "verve",
+    occasions: ["wedding", "birthday", "anniversary", "graduation", "naming-ceremony", "engagement", "baby-dedication", "christening", "aqiqah", "corporate-event", "retirement", "reunion", "housewarming", "religious-celebration", "memorial", "other"],
+    versatile: true,
     name: "Verve",
     style: "Contemporary",
     occasionLabel: "All occasions",
@@ -468,6 +551,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "soleil",
+    occasions: ["wedding", "engagement", "anniversary", "birthday"],
     name: "Soleil",
     style: "Golden Hour",
     occasionLabel: "Weddings · Birthdays · Family",
@@ -505,6 +589,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "zuri",
+    occasions: ["birthday"],
     name: "Zuri",
     style: "Bold Contemporary",
     occasionLabel: "Birthdays · Celebrations",
@@ -542,6 +627,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "nocturne",
+    occasions: ["wedding", "anniversary", "engagement"],
     name: "Nocturne",
     style: "Cinematic Noir",
     occasionLabel: "Weddings · Anniversaries",
@@ -579,6 +665,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "celeste",
+    occasions: ["wedding", "engagement", "anniversary"],
     name: "Celeste",
     style: "Celestial Luxury",
     occasionLabel: "Weddings · Engagements",
@@ -618,6 +705,7 @@ export const TEMPLATES: TemplateDef[] = [
   /* ------------------------------ Classic ------------------------------ */
   {
     slug: "marigold",
+    occasions: ["birthday"],
     name: "Marigold",
     style: "Bright & Warm",
     occasionLabel: "Birthdays · Family",
@@ -654,6 +742,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "harbour",
+    occasions: ["wedding", "engagement", "anniversary"],
     name: "Harbour",
     style: "Coastal Clean",
     occasionLabel: "Weddings · Engagements",
@@ -690,6 +779,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "sankofa",
+    occasions: ["naming-ceremony", "aqiqah", "christening", "baby-dedication", "wedding", "engagement", "religious-celebration", "reunion"],
     name: "Sankofa",
     style: "Heritage Modern",
     occasionLabel: "Traditional ceremonies · Family",
@@ -726,6 +816,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "paperbark",
+    occasions: ["wedding", "engagement", "christening", "naming-ceremony", "baby-dedication"],
     name: "Paperbark",
     style: "Botanical Minimal",
     occasionLabel: "Weddings · Family",
@@ -762,6 +853,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "gazette",
+    occasions: ["graduation", "corporate-event", "birthday"],
     name: "Gazette",
     style: "Editorial Print",
     occasionLabel: "Graduations · Corporate · Birthdays",
@@ -800,6 +892,7 @@ export const TEMPLATES: TemplateDef[] = [
   /* ------------------------------ Premium ------------------------------ */
   {
     slug: "palais",
+    occasions: ["wedding", "engagement", "anniversary"],
     name: "Palais",
     style: "French Classic",
     occasionLabel: "Weddings · Engagements",
@@ -837,6 +930,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "terra",
+    occasions: ["wedding", "birthday", "housewarming"],
     name: "Terra",
     style: "Mediterranean",
     occasionLabel: "Weddings · Birthdays · Family",
@@ -874,6 +968,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "soiree",
+    occasions: ["birthday", "corporate-event", "retirement", "anniversary", "wedding"],
     name: "Soirée",
     style: "Art Deco",
     occasionLabel: "Birthdays · Corporate · Weddings",
@@ -911,6 +1006,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "hanami",
+    occasions: ["wedding", "engagement"],
     name: "Hanami",
     style: "Japanese Minimal",
     occasionLabel: "Weddings · Engagements",
@@ -948,6 +1044,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "marble",
+    occasions: ["corporate-event"],
     name: "Marble",
     style: "Modern Corporate",
     occasionLabel: "Corporate events · Conferences",
@@ -987,6 +1084,7 @@ export const TEMPLATES: TemplateDef[] = [
   /* ------------------------------ Luxury ------------------------------ */
   {
     slug: "aurora",
+    occasions: ["wedding", "engagement"],
     name: "Aurora",
     style: "Celestial Aurora",
     occasionLabel: "Weddings · Engagements",
@@ -1024,6 +1122,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "sovereign",
+    occasions: ["wedding", "anniversary", "corporate-event", "engagement"],
     name: "Sovereign",
     style: "Regal Emerald",
     occasionLabel: "Weddings · Anniversaries · Corporate",
@@ -1061,6 +1160,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "seraphina",
+    occasions: ["wedding", "engagement", "christening", "baby-dedication"],
     name: "Seraphina",
     style: "Pearl & Blush",
     occasionLabel: "Weddings · Engagements",
@@ -1098,6 +1198,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "elysian",
+    occasions: ["wedding", "birthday", "engagement", "anniversary"],
     name: "Elysian",
     style: "Luminous Ivory",
     occasionLabel: "Weddings · Milestones",
@@ -1135,6 +1236,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     slug: "mirage",
+    occasions: ["wedding", "birthday", "anniversary", "engagement"],
     name: "Mirage",
     style: "Desert Dusk",
     occasionLabel: "Weddings · Birthdays · Anniversaries",
@@ -1170,6 +1272,1751 @@ export const TEMPLATES: TemplateDef[] = [
     demoOccasionSlug: "traditional-wedding",
     packages: ["luxury"],
   },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Weddings                              */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "reverie",
+    name: "Reverie",
+    style: "Lavender Haze",
+    occasionLabel: "Weddings · Engagements",
+    categories: ["weddings", "other"],
+    description:
+      "A dreamy violet-and-cream design with a tall arched portrait, botanical corner flourishes and drifting light for a wedding that feels like a keepsake.",
+    features: [
+      "Tall arched portrait with botanical corners",
+      "Lavender, cream & antique gold palette",
+      "Drifting light particles",
+      "Story, schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a dreamy lavender luxury wedding website preview, tall arched portrait with gilded botanical flourishes and elegant serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#8f6bb0",
+    colors: {
+      background: "#f6f2fa",
+      surface: "#fffdfb",
+      ink: "#2a2434",
+      muted: "#7c7389",
+      accent: "#8f6bb0",
+      accentSoft: "#e6dcf2",
+      onAccent: "#ffffff",
+      line: "#e4dbee",
+    },
+    fontPair: "royale",
+    hero: "reverie",
+    demoCategory: "weddings",
+    demoOccasionSlug: "white-wedding",
+    occasions: ["wedding", "engagement", "anniversary"],
+    isNew: true,
+    packages: ["luxury"],
+  },
+  {
+    slug: "atelier",
+    name: "Atelier",
+    style: "Modern Editorial",
+    occasionLabel: "Weddings · Elopements",
+    categories: ["weddings", "other"],
+    description:
+      "An asymmetric magazine layout with oversized serif headlines, a vermilion rule and a cropped portrait column — for the couple who want their day to read like a cover story.",
+    features: [
+      "Asymmetric magazine grid",
+      "Vermilion rules & oversized headlines",
+      "Split portrait column",
+      "Story, schedule & venue",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a modern editorial wedding website preview, bone white layout with vermilion rules, asymmetric magazine grid and oversized serif headlines on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#d4552b",
+    colors: {
+      background: "#f4f1ea",
+      surface: "#fbfaf7",
+      ink: "#16151a",
+      muted: "#6c6a66",
+      accent: "#d4552b",
+      accentSoft: "#f2d9cd",
+      onAccent: "#ffffff",
+      line: "#e2ddd2",
+    },
+    fontPair: "contempo",
+    hero: "atelier",
+    demoCategory: "weddings",
+    demoOccasionSlug: "white-wedding",
+    occasions: ["wedding", "engagement"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "cascade",
+    name: "Cascade",
+    style: "Bronze Minimal",
+    occasionLabel: "Weddings · Receptions",
+    categories: ["weddings", "other"],
+    description:
+      "A diagonal split between a full-height photograph and a warm cream panel, finished with a bronze rule and quiet, confident typography.",
+    features: [
+      "Diagonal split hero",
+      "Greige & bronze palette",
+      "Full-height portrait panel",
+      "Schedule & venue",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a minimalist wedding website preview, diagonal split between a full-height portrait and a warm cream panel with bronze rules and quiet serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#8f7256",
+    colors: {
+      background: "#f7f3ee",
+      surface: "#fffdf9",
+      ink: "#2a2520",
+      muted: "#7d7368",
+      accent: "#8f7256",
+      accentSoft: "#e8ddd0",
+      onAccent: "#fffdf9",
+      line: "#e7dfd4",
+    },
+    fontPair: "editorial",
+    hero: "cascade",
+    demoCategory: "weddings",
+    demoOccasionSlug: "white-wedding",
+    occasions: ["wedding", "anniversary"],
+    isNew: true,
+  },
+  {
+    slug: "vows",
+    name: "Vows",
+    style: "Classic Invitation",
+    occasionLabel: "Weddings · White Weddings",
+    categories: ["weddings", "other"],
+    description:
+      "A centred invitation card with a double gold border, formal serif lettering and a framed portrait — timeless, symmetrical and brimming with old-world grace.",
+    features: [
+      "Double-bordered invitation card",
+      "Formal centred lettering",
+      "Framed portrait below the fold",
+      "Full schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a classical white wedding website preview, centred invitation card with a double gold border, formal serif lettering and a framed portrait on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#a2743c",
+    colors: {
+      background: "#faf6ef",
+      surface: "#fffdf8",
+      ink: "#29231b",
+      muted: "#7f7566",
+      accent: "#a2743c",
+      accentSoft: "#ecdfc6",
+      onAccent: "#ffffff",
+      line: "#e9dfcf",
+    },
+    fontPair: "classique",
+    hero: "vows",
+    demoCategory: "weddings",
+    demoOccasionSlug: "white-wedding",
+    occasions: ["wedding", "anniversary", "engagement"],
+    isNew: true,
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Birthdays                             */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "sprinkle",
+    name: "Sprinkle",
+    style: "Playful Pop",
+    occasionLabel: "Kids' Birthdays · First Birthdays",
+    categories: ["birthdays", "family"],
+    description:
+      "Bubblegum pink, sunny yellow and bouncy rounded type: a blob-shaped portrait, balloon clusters and confetti dots for little ones' parties and first birthdays.",
+    features: [
+      "Blob portrait with balloon clusters",
+      "Bubblegum & sunny yellow palette",
+      "Rounded display typography",
+      "Party schedule & venue",
+      "Photo gallery",
+      "RSVP for parents",
+    ],
+    image: celebrationImage(
+      "a playful kids birthday party website preview, bubblegum pink and sunny yellow palette, blob-shaped portrait with balloons and confetti shapes on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#ff5f87",
+    colors: {
+      background: "#fff7f0",
+      surface: "#ffffff",
+      ink: "#35242b",
+      muted: "#7d6a72",
+      accent: "#ff5f87",
+      accentSoft: "#ffe0e8",
+      onAccent: "#ffffff",
+      line: "#f8e1e4",
+    },
+    fontPair: "contempo",
+    hero: "sprinkle",
+    demoCategory: "birthdays",
+    demoOccasionSlug: "first-birthday",
+    demoOccasion: "birthday-kids",
+    occasions: ["birthday"],
+    isNew: true,
+  },
+  {
+    slug: "gilded",
+    name: "Gilded",
+    style: "Milestone Noir",
+    occasionLabel: "Milestones · 30th–50th Birthdays",
+    categories: ["birthdays", "other"],
+    description:
+      "Black-tie birthday glamour: a huge gilded numeral behind a spotlighted portrait, champagne shimmer and a refined schedule for the evening.",
+    features: [
+      "Oversized gilded milestone numeral",
+      "Spotlight portrait with shimmer",
+      "Black & champagne palette",
+      "Milestone schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a black and champagne gold luxury birthday website preview, oversized gilded numeral behind a spotlighted portrait with shimmering details on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#d9b36c",
+    colors: {
+      background: "#121014",
+      surface: "#1c191f",
+      ink: "#f5efe4",
+      muted: "#a99f92",
+      accent: "#d9b36c",
+      accentSoft: "#3a3022",
+      onAccent: "#14110c",
+      line: "#2e2932",
+    },
+    fontPair: "royale",
+    hero: "gilded",
+    demoCategory: "birthdays",
+    demoOccasionSlug: "50th-birthday",
+    occasions: ["birthday"],
+    isNew: true,
+    packages: ["luxury"],
+  },
+  {
+    slug: "muse",
+    name: "Muse",
+    style: "Feminine Editorial",
+    occasionLabel: "Birthdays · Milestones",
+    categories: ["birthdays", "other"],
+    description:
+      "Berry tones and fashion-magazine typography frame the celebrant as the cover star, with a sweeping italic name and an elegant column of details.",
+    features: [
+      "Magazine cover masthead",
+      "Sweeping italic name treatment",
+      "Berry & cream palette",
+      "Story & celebration schedule",
+      "Editorial gallery",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a feminine editorial birthday website preview, berry and cream palette, magazine cover masthead with sweeping italic script and a portrait on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#9c3f5e",
+    colors: {
+      background: "#fbf5f2",
+      surface: "#fffdfb",
+      ink: "#2b1d22",
+      muted: "#7a6470",
+      accent: "#9c3f5e",
+      accentSoft: "#f0d9de",
+      onAccent: "#ffffff",
+      line: "#ecdcd8",
+    },
+    fontPair: "editorial",
+    hero: "muse",
+    demoCategory: "birthdays",
+    demoOccasionSlug: "30th-birthday",
+    occasions: ["birthday"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "onyx",
+    name: "Onyx",
+    style: "Sharp & Modern",
+    occasionLabel: "Birthdays · 40th",
+    categories: ["birthdays", "other"],
+    description:
+      "Charcoal, amber and sharp geometric type: a split-screen hero with an offset portrait and a bold numeric date block for a confident, grown-up birthday.",
+    features: [
+      "Split-screen portrait layout",
+      "Amber numeric date block",
+      "Charcoal & amber palette",
+      "Schedule & dress code",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a sharp modern birthday website preview, charcoal and amber palette, split-screen portrait layout with bold geometric typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#e08a2e",
+    colors: {
+      background: "#101214",
+      surface: "#191c20",
+      ink: "#f1f2f4",
+      muted: "#9aa0a8",
+      accent: "#e08a2e",
+      accentSoft: "#3a2a18",
+      onAccent: "#121214",
+      line: "#272b31",
+    },
+    fontPair: "moderne",
+    hero: "onyx",
+    demoCategory: "birthdays",
+    demoOccasionSlug: "40th-birthday",
+    occasions: ["birthday"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Anniversaries & Engagements           */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "evermore",
+    name: "Evermore",
+    style: "Then & Now",
+    occasionLabel: "Anniversaries · Marriage Milestones",
+    categories: ["weddings", "other"],
+    description:
+      "A romantic rosewood design built around a then-and-now diptych: two framed photographs, a script ampersand and the story of the years in between.",
+    features: [
+      "Then-and-now photo diptych",
+      "Rosewood & cream palette",
+      "Script anniversary numerals",
+      "Story timeline",
+      "Gallery of years",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a romantic anniversary website preview, rosewood and cream palette, then-and-now photo diptych with script numerals and elegant editorial typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#a8574a",
+    colors: {
+      background: "#fbf4ef",
+      surface: "#fffdfa",
+      ink: "#2c211c",
+      muted: "#7c6b62",
+      accent: "#a8574a",
+      accentSoft: "#f0d8cf",
+      onAccent: "#ffffff",
+      line: "#ecdcd3",
+    },
+    fontPair: "romantique",
+    hero: "evermore",
+    demoCategory: "weddings",
+    demoOccasionSlug: "marriage-anniversary",
+    demoOccasion: "anniversary",
+    occasions: ["anniversary"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "jubilee",
+    name: "Jubilee",
+    style: "Royal Blue & Gold",
+    occasionLabel: "Anniversaries · 25th & 50th",
+    categories: ["weddings", "other"],
+    description:
+      "Royal blue and gold with a classic date badge, a gold arch portrait and dignified serif type for silver, golden and milestone anniversaries.",
+    features: [
+      "Gold arch portrait",
+      "Royal blue & gold palette",
+      "Classic date badge",
+      "Celebration schedule",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a classic anniversary website preview, royal blue and gold palette with a gold arch portrait and dignified serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#b98a2e",
+    colors: {
+      background: "#f6f3ec",
+      surface: "#fffdf8",
+      ink: "#1c2742",
+      muted: "#6b7185",
+      accent: "#b98a2e",
+      accentSoft: "#ecdfbf",
+      onAccent: "#ffffff",
+      line: "#e3dccb",
+    },
+    fontPair: "heritage",
+    hero: "jubilee",
+    demoCategory: "weddings",
+    demoOccasionSlug: "marriage-anniversary",
+    demoOccasion: "anniversary",
+    occasions: ["anniversary"],
+    isNew: true,
+  },
+  {
+    slug: "promise",
+    name: "Promise",
+    style: "Ruby & Ivory",
+    occasionLabel: "Engagements · Proposals",
+    categories: ["weddings", "other"],
+    description:
+      "A ring motif and ruby-red accents on ivory: an editorial hero with the proposal story, the date they said yes and room for the engagement party.",
+    features: [
+      "Interlocking ring motif",
+      "Ruby & ivory palette",
+      "Proposal story block",
+      "Engagement party details",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "an elegant engagement website preview, ruby red and ivory palette, interlocking ring motif and editorial typography with a portrait on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#b23a48",
+    colors: {
+      background: "#fbf6f2",
+      surface: "#fffdfa",
+      ink: "#2a1f20",
+      muted: "#7d6c6c",
+      accent: "#b23a48",
+      accentSoft: "#f2d7d9",
+      onAccent: "#ffffff",
+      line: "#eedcd8",
+    },
+    fontPair: "editorial",
+    hero: "promise",
+    demoCategory: "weddings",
+    demoOccasionSlug: "engagement",
+    demoOccasion: "engagement",
+    occasions: ["engagement"],
+    isNew: true,
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Graduations                           */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "scholar",
+    name: "Scholar",
+    style: "Oxford Classic",
+    occasionLabel: "Graduations · Convocations",
+    categories: ["education", "corporate"],
+    description:
+      "Oxford blue, cream and a gold wax-seal emblem: a formal diploma-style hero with the graduate's name and institution set like a citation.",
+    features: [
+      "Wax-seal emblem & diploma rules",
+      "Oxford blue & gold palette",
+      "Institution and qualification block",
+      "Ceremony schedule",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a classic graduation website preview, oxford blue and cream palette with a gold seal emblem and diploma-style serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#c59b3c",
+    colors: {
+      background: "#f5f3ee",
+      surface: "#fffdf9",
+      ink: "#182a44",
+      muted: "#667085",
+      accent: "#c59b3c",
+      accentSoft: "#ecdfbf",
+      onAccent: "#182a44",
+      line: "#e0dccf",
+    },
+    fontPair: "heritage",
+    hero: "scholar",
+    demoCategory: "education",
+    demoOccasionSlug: "graduation",
+    occasions: ["graduation"],
+    isNew: true,
+  },
+  {
+    slug: "honours",
+    name: "Honours",
+    style: "Cobalt Bold",
+    occasionLabel: "Graduations · Convocations",
+    categories: ["education", "other"],
+    description:
+      "A confident cobalt-and-white hero with bold grotesque type, a mortarboard illustration and the graduate's name in oversized display letters.",
+    features: [
+      "Oversized typographic name",
+      "Mortarboard illustration",
+      "Cobalt & sunny yellow palette",
+      "Achievements & ceremony details",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a bold modern graduation website preview, cobalt blue and white palette with oversized grotesque typography and a mortarboard illustration on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#2456d6",
+    colors: {
+      background: "#f6f8fd",
+      surface: "#ffffff",
+      ink: "#111827",
+      muted: "#5d6678",
+      accent: "#2456d6",
+      accentSoft: "#dbe4fb",
+      onAccent: "#ffffff",
+      line: "#dfe5f2",
+    },
+    fontPair: "moderne",
+    hero: "honours",
+    demoCategory: "education",
+    demoOccasionSlug: "convocation",
+    occasions: ["graduation"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Naming ceremonies                     */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "oriki",
+    name: "Oriki",
+    style: "Indigo Adire",
+    occasionLabel: "Naming Ceremonies · Aqiqah",
+    categories: ["family", "other"],
+    description:
+      "Indigo and gold with an adire-inspired lattice pattern, a crescent of beads and a proud announcement of the child's name.",
+    features: [
+      "Adire-inspired pattern band",
+      "Indigo & gold palette",
+      "Baby name announcement",
+      "Ceremony schedule & parents",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a traditional African naming ceremony website preview, indigo and gold adire-inspired pattern with a baby portrait and bold serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#b8862a",
+    colors: {
+      background: "#f4f4f1",
+      surface: "#fffdf8",
+      ink: "#1f2c55",
+      muted: "#646b80",
+      accent: "#b8862a",
+      accentSoft: "#e9dcc0",
+      onAccent: "#1f2c55",
+      line: "#e0dccd",
+    },
+    fontPair: "heritage",
+    hero: "oriki",
+    demoCategory: "family",
+    demoOccasionSlug: "naming-ceremony",
+    occasions: ["naming-ceremony", "aqiqah"],
+    isNew: true,
+  },
+  {
+    slug: "lullaby",
+    name: "Lullaby",
+    style: "Soft Pastel",
+    occasionLabel: "Naming Ceremonies · Baby Welcomes",
+    categories: ["family", "other"],
+    description:
+      "Buttercream, dusty sky and a crescent moon: soft blobs, floating stars and delicate lettering for a gentle welcome to the world.",
+    features: [
+      "Crescent moon & floating stars",
+      "Butter & dusty blue palette",
+      "Delicate display lettering",
+      "Ceremony details & parents",
+      "Soft-focus gallery",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a soft pastel baby naming ceremony website preview, buttercream and dusty blue palette with a crescent moon, stars and delicate serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#5f86ad",
+    colors: {
+      background: "#fdf8ef",
+      surface: "#ffffff",
+      ink: "#2e3440",
+      muted: "#7c8494",
+      accent: "#5f86ad",
+      accentSoft: "#f1e2c4",
+      onAccent: "#ffffff",
+      line: "#ece3d3",
+    },
+    fontPair: "delicat",
+    hero: "lullaby",
+    demoCategory: "family",
+    demoOccasionSlug: "naming-ceremony",
+    occasions: ["naming-ceremony"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "blossom",
+    name: "Blossom",
+    style: "Coral Petals",
+    occasionLabel: "Naming Ceremonies · Baby Welcomes",
+    categories: ["family", "birthdays"],
+    description:
+      "A petal wreath rings a circular portrait, surrounded by coral blooms and ivory space: sweet, fresh and full of new-life joy.",
+    features: [
+      "Circular petal-wreath portrait",
+      "Coral & ivory palette",
+      "Baby name & parents block",
+      "Ceremony schedule",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a sweet naming ceremony website preview, coral and ivory palette with a circular petal wreath portrait and delicate serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#d9694c",
+    colors: {
+      background: "#fdf7f2",
+      surface: "#ffffff",
+      ink: "#33241f",
+      muted: "#86706a",
+      accent: "#d9694c",
+      accentSoft: "#f6ddd4",
+      onAccent: "#ffffff",
+      line: "#f0e0d6",
+    },
+    fontPair: "romantique",
+    hero: "blossom",
+    demoCategory: "family",
+    demoOccasionSlug: "naming-ceremony",
+    occasions: ["naming-ceremony"],
+    isNew: true,
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Baby dedications                      */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "halo",
+    name: "Halo",
+    style: "Golden Halo",
+    occasionLabel: "Baby Dedications · Blessings",
+    categories: ["family", "other"],
+    description:
+      "Warm white and a hand-drawn gold halo ring behind a soft portrait: a quiet, reverent design for a dedication day full of blessing.",
+    features: [
+      "Hand-drawn halo ring",
+      "Warm white & soft gold palette",
+      "Blessing message block",
+      "Dedication service details",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a warm white baby dedication website preview, soft gold hand-drawn halo ring behind a baby portrait with luminous serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#b98f4f",
+    colors: {
+      background: "#fbf8f1",
+      surface: "#ffffff",
+      ink: "#2d2820",
+      muted: "#857b6c",
+      accent: "#b98f4f",
+      accentSoft: "#efe4cc",
+      onAccent: "#ffffff",
+      line: "#ece3d2",
+    },
+    fontPair: "lumiere",
+    hero: "halo",
+    demoCategory: "family",
+    demoOccasionSlug: "baby-dedication",
+    demoOccasion: "baby-dedication",
+    occasions: ["baby-dedication"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "nest",
+    name: "Nest",
+    style: "Scrapbook Warmth",
+    occasionLabel: "Baby Dedications · Christenings",
+    categories: ["family", "other"],
+    description:
+      "A honey-toned scrapbook with taped polaroids, handwritten captions and a keepsake feel for a homegrown, family-made dedication.",
+    features: [
+      "Taped polaroid photo stack",
+      "Honey & cream palette",
+      "Keepsake caption cards",
+      "Service & family details",
+      "Photo gallery",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a warm scrapbook-style baby dedication website preview, honey and cream palette with taped polaroid photos and handwritten-style accents on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#c98a3c",
+    colors: {
+      background: "#fbf4e8",
+      surface: "#fffdf7",
+      ink: "#33271b",
+      muted: "#84715e",
+      accent: "#c98a3c",
+      accentSoft: "#f2e0c2",
+      onAccent: "#ffffff",
+      line: "#eddfc9",
+    },
+    fontPair: "editorial",
+    hero: "nest",
+    demoCategory: "family",
+    demoOccasionSlug: "baby-dedication",
+    demoOccasion: "baby-dedication",
+    occasions: ["baby-dedication"],
+    isNew: true,
+  },
+  {
+    slug: "grace",
+    name: "Grace",
+    style: "Dusty Blue Grace",
+    occasionLabel: "Baby Dedications · Blessings",
+    categories: ["family", "other"],
+    description:
+      "Dusty blue and ivory with a slim gold rule, gentle italic lettering and lots of breathing room for a serene dedication invitation.",
+    features: [
+      "Serene centred composition",
+      "Dusty blue, ivory & soft gold",
+      "Italic name lettering",
+      "Dedication details & family",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a serene baby dedication website preview, dusty blue and ivory palette with slim gold rules and gentle italic typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#6f86a6",
+    colors: {
+      background: "#f7f8fa",
+      surface: "#ffffff",
+      ink: "#253041",
+      muted: "#70809a",
+      accent: "#6f86a6",
+      accentSoft: "#dde5ef",
+      onAccent: "#ffffff",
+      line: "#e1e6ee",
+    },
+    fontPair: "lumiere",
+    hero: "grace",
+    demoCategory: "family",
+    demoOccasionSlug: "baby-dedication",
+    demoOccasion: "baby-dedication",
+    occasions: ["baby-dedication"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Christenings                          */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "sanctuary",
+    name: "Sanctuary",
+    style: "Cathedral Light",
+    occasionLabel: "Christenings · Baptisms",
+    categories: ["family", "other"],
+    description:
+      "Tall church-window arches, white and gold with a deep blue accent: light pours through pointed arches behind the child's portrait.",
+    features: [
+      "Pointed church-window arches",
+      "White, gold & deep blue palette",
+      "Christening service details",
+      "Gallery with lightbox",
+      "RSVP & guest messages",
+    ],
+    image: celebrationImage(
+      "a classic christening website preview, white and gold palette with tall pointed church-window arches and deep blue accents behind a baby portrait on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#33509e",
+    colors: {
+      background: "#f8f7f4",
+      surface: "#ffffff",
+      ink: "#1f2740",
+      muted: "#6e7488",
+      accent: "#33509e",
+      accentSoft: "#e3e9f7",
+      onAccent: "#ffffff",
+      line: "#e6e2d8",
+    },
+    fontPair: "classique",
+    hero: "sanctuary",
+    demoCategory: "family",
+    demoOccasionSlug: "christening",
+    demoOccasion: "christening",
+    occasions: ["christening"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "serene",
+    name: "Serene",
+    style: "Still Waters",
+    occasionLabel: "Christenings · Baptisms",
+    categories: ["family", "other"],
+    description:
+      "Cerulean ripples spread from a circular portrait like water — calm, clean and luminous for a baptism by the font.",
+    features: [
+      "Concentric water-ripple rings",
+      "Cerulean & cream palette",
+      "Script verse accent",
+      "Service details & godparents",
+      "Photo gallery",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a calm christening website preview, cerulean blue and cream palette with concentric water-ripple rings around a portrait and refined serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#4f8fb8",
+    colors: {
+      background: "#f4f8fa",
+      surface: "#ffffff",
+      ink: "#1e3340",
+      muted: "#65808f",
+      accent: "#4f8fb8",
+      accentSoft: "#d9e9f2",
+      onAccent: "#ffffff",
+      line: "#dde9ef",
+    },
+    fontPair: "editorial",
+    hero: "serene",
+    demoCategory: "family",
+    demoOccasionSlug: "christening",
+    demoOccasion: "christening",
+    occasions: ["christening"],
+    isNew: true,
+  },
+  {
+    slug: "psalm",
+    name: "Psalm",
+    style: "Stained Glass",
+    occasionLabel: "Christenings · Dedications",
+    categories: ["family", "other"],
+    description:
+      "Violet and gold stained-glass geometry frames the hero like a chapel window, with a script benediction and warm candle glow.",
+    features: [
+      "Stained-glass arch geometry",
+      "Violet & gold palette",
+      "Script benediction",
+      "Service schedule & family",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a stained-glass inspired christening website preview, violet and gold geometric glass panels with an arched window and script lettering on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#d9ae3e",
+    colors: {
+      background: "#f7f4fb",
+      surface: "#ffffff",
+      ink: "#2a2140",
+      muted: "#766c8c",
+      accent: "#d9ae3e",
+      accentSoft: "#e9e0f5",
+      onAccent: "#2a2140",
+      line: "#e4dcf0",
+    },
+    fontPair: "heritage",
+    hero: "psalm",
+    demoCategory: "family",
+    demoOccasionSlug: "christening",
+    demoOccasion: "christening",
+    occasions: ["christening"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Aqiqah                                */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "barakah",
+    name: "Barakah",
+    style: "Emerald Star",
+    occasionLabel: "Aqiqah · Baby Blessings",
+    categories: ["family", "other"],
+    description:
+      "Emerald teal and gold with an eight-point star lattice and mihrab curves: a graceful Islamic welcome for a newborn, with room for the aqiqah details and dua.",
+    features: [
+      "Eight-point star lattice",
+      "Emerald & gold palette",
+      "Mihrab arch portrait",
+      "Dua & blessing message",
+      "Ceremony schedule",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "an elegant Islamic aqiqah website preview, emerald teal and gold palette with an eight-point star lattice and mihrab arch portrait on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#1f6b57",
+    colors: {
+      background: "#f3f8f5",
+      surface: "#ffffff",
+      ink: "#123329",
+      muted: "#5f7c72",
+      accent: "#1f6b57",
+      accentSoft: "#e7d9b5",
+      onAccent: "#ffffff",
+      line: "#d9e6e0",
+    },
+    fontPair: "heritage",
+    hero: "barakah",
+    demoCategory: "family",
+    demoOccasionSlug: "aqiqah",
+    demoOccasion: "aqiqah",
+    occasions: ["aqiqah"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "noor",
+    name: "Noor",
+    style: "Midnight Mihrab",
+    occasionLabel: "Aqiqah · Islamic Celebrations",
+    categories: ["family", "other"],
+    description:
+      "A midnight-indigo night with a gold pointed arch, a crescent and delicate geometric border — luminous, quiet and deeply reverent.",
+    features: [
+      "Gold pointed mihrab arch",
+      "Midnight indigo & gold palette",
+      "Crescent & star accents",
+      "Aqiqah details & naming",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a midnight indigo and gold aqiqah website preview, pointed mihrab arch with crescent and star accents and delicate geometric borders on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#c08a3e",
+    colors: {
+      background: "#0f1428",
+      surface: "#161c36",
+      ink: "#f3ecda",
+      muted: "#a9a49c",
+      accent: "#c08a3e",
+      accentSoft: "#2d2a45",
+      onAccent: "#12101a",
+      line: "#272c48",
+    },
+    fontPair: "delicat",
+    hero: "noor",
+    demoCategory: "family",
+    demoOccasionSlug: "aqiqah",
+    demoOccasion: "aqiqah",
+    occasions: ["aqiqah"],
+    isNew: true,
+  },
+  {
+    slug: "ameen",
+    name: "Ameen",
+    style: "Amber Lanterns",
+    occasionLabel: "Aqiqah · Islamic Celebrations",
+    categories: ["family", "other"],
+    description:
+      "Warm amber and terracotta with hanging lanterns and octagon frames: a joyful, family-home aqiqah with a generous table and shared dua.",
+    features: [
+      "Hanging lantern illustrations",
+      "Amber & terracotta palette",
+      "Octagon-framed portrait",
+      "Aqiqah schedule & menu",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a warm aqiqah website preview, amber and terracotta palette with hanging lanterns and octagon-framed portrait with elegant serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#a8552f",
+    colors: {
+      background: "#fbf4ec",
+      surface: "#fffdf9",
+      ink: "#33241a",
+      muted: "#86705f",
+      accent: "#a8552f",
+      accentSoft: "#f3dcc4",
+      onAccent: "#ffffff",
+      line: "#efdfcd",
+    },
+    fontPair: "editorial",
+    hero: "ameen",
+    demoCategory: "family",
+    demoOccasionSlug: "aqiqah",
+    demoOccasion: "aqiqah",
+    occasions: ["aqiqah"],
+    isNew: true,
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Corporate & professional events       */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "summit",
+    name: "Summit",
+    style: "Keynote Blue",
+    occasionLabel: "Conferences · Summits",
+    categories: ["corporate", "education"],
+    description:
+      "Electric blue and crisp white with split keynote panels, speaker cards and a bold date block — built for conferences and summits.",
+    features: [
+      "Split keynote panels",
+      "Speaker line-up cards",
+      "Electric blue & white palette",
+      "Agenda & venue block",
+      "Sponsor strip",
+      "RSVP / registration",
+    ],
+    image: celebrationImage(
+      "a modern conference website preview, electric blue and white palette with keynote panels, speaker cards and bold grotesque typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#1266f1",
+    colors: {
+      background: "#f5f8ff",
+      surface: "#ffffff",
+      ink: "#0b1220",
+      muted: "#5a6478",
+      accent: "#1266f1",
+      accentSoft: "#dbe7fe",
+      onAccent: "#ffffff",
+      line: "#dce4f4",
+    },
+    fontPair: "moderne",
+    hero: "summit",
+    demoCategory: "corporate",
+    demoOccasionSlug: "conference",
+    occasions: ["corporate-event"],
+    isNew: true,
+  },
+  {
+    slug: "launchpad",
+    name: "Launchpad",
+    style: "Launch Night",
+    occasionLabel: "Product Launches · Company Launches",
+    categories: ["corporate", "other"],
+    description:
+      "Near-black with a volt-lime pulse, oversized launch numerals and a countdown-forward hero for product drops and company launches.",
+    features: [
+      "Oversized launch numerals",
+      "Volt lime on near-black palette",
+      "Countdown-forward hero",
+      "Agenda & venue block",
+      "Gallery with lightbox",
+      "RSVP / registration",
+    ],
+    image: celebrationImage(
+      "a dark launch event website preview, near-black background with volt lime accents, oversized numerals and bold grotesque typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#b8f135",
+    colors: {
+      background: "#0b0d12",
+      surface: "#12151d",
+      ink: "#f2f4f7",
+      muted: "#98a0ae",
+      accent: "#b8f135",
+      accentSoft: "#222a16",
+      onAccent: "#0b0d12",
+      line: "#222733",
+    },
+    fontPair: "moderne",
+    hero: "launchpad",
+    demoCategory: "corporate",
+    demoOccasionSlug: "product-launch",
+    demoOccasion: "corporate-launch",
+    occasions: ["corporate-event"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "accolade",
+    name: "Accolade",
+    style: "Awards Gala",
+    occasionLabel: "Award Nights · Galas",
+    categories: ["corporate", "other"],
+    description:
+      "Aubergine and rose gold with a laurel-wreathed trophy emblem, spotlight gradients and gala-grade polish for award nights.",
+    features: [
+      "Laurel & trophy emblem",
+      "Aubergine & rose gold palette",
+      "Awards night agenda",
+      "Speaker & host block",
+      "Gallery with lightbox",
+      "RSVP / registration",
+    ],
+    image: celebrationImage(
+      "an award night gala website preview, aubergine and rose gold palette with a laurel trophy emblem and spotlight gradients on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#e8b4a0",
+    colors: {
+      background: "#150e18",
+      surface: "#1f1424",
+      ink: "#f6ecef",
+      muted: "#b3a3ad",
+      accent: "#e8b4a0",
+      accentSoft: "#3b2434",
+      onAccent: "#1a101c",
+      line: "#2e1f36",
+    },
+    fontPair: "royale",
+    hero: "accolade",
+    demoCategory: "corporate",
+    demoOccasionSlug: "business-award-night",
+    demoOccasion: "corporate-awards",
+    occasions: ["corporate-event"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Retirement celebrations               */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "emeritus",
+    name: "Emeritus",
+    style: "Honour & Ink",
+    occasionLabel: "Retirements · Career Milestones",
+    categories: ["other", "corporate"],
+    description:
+      "Navy ink and copper with a medallion-style emblem, formal serif type and a timeline of a career — a dignified tribute to decades of service.",
+    features: [
+      "Medallion emblem & ribbon",
+      "Navy ink & copper palette",
+      "Career timeline block",
+      "Celebration schedule & venue",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a dignified retirement website preview, navy ink and copper palette with a medallion emblem and formal serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#b06a3a",
+    colors: {
+      background: "#f6f4f0",
+      surface: "#fffdf9",
+      ink: "#1c2433",
+      muted: "#6c7382",
+      accent: "#b06a3a",
+      accentSoft: "#eddfd2",
+      onAccent: "#ffffff",
+      line: "#e4ddd2",
+    },
+    fontPair: "classique",
+    hero: "emeritus",
+    demoCategory: "other",
+    demoOccasionSlug: "retirement",
+    demoOccasion: "retirement",
+    occasions: ["retirement"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "legacy",
+    name: "Legacy",
+    style: "Bronze Editorial",
+    occasionLabel: "Retirements · Farewells",
+    categories: ["other", "corporate"],
+    description:
+      "Bronze rules, generous margins and an editorial portrait column that honours a lifetime's work with quiet confidence.",
+    features: [
+      "Editorial portrait column",
+      "Bronze & cream palette",
+      "Career highlights list",
+      "Celebration schedule",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "an editorial retirement website preview, bronze and cream palette with generous margins and a portrait column in refined serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#8c5a2b",
+    colors: {
+      background: "#f8f4ed",
+      surface: "#fffdf8",
+      ink: "#2a2118",
+      muted: "#7d7261",
+      accent: "#8c5a2b",
+      accentSoft: "#eadcc8",
+      onAccent: "#ffffff",
+      line: "#e8dece",
+    },
+    fontPair: "editorial",
+    hero: "legacy",
+    demoCategory: "other",
+    demoOccasionSlug: "retirement",
+    demoOccasion: "retirement",
+    occasions: ["retirement"],
+    isNew: true,
+  },
+  {
+    slug: "encore",
+    name: "Encore",
+    style: "Second Act",
+    occasionLabel: "Retirements · New Chapters",
+    categories: ["other", "corporate"],
+    description:
+      "Plum, raspberry and marigold celebrate the next chapter — a warm, upbeat 'Act II' design with a stage-curtain arch and confetti.",
+    features: [
+      "Stage-curtain arch portrait",
+      "Plum, raspberry & marigold palette",
+      "'Act II' chapter motif",
+      "Celebration schedule",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a warm retirement celebration website preview, plum, raspberry and marigold palette with a stage-curtain arch portrait and playful serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#c2456a",
+    colors: {
+      background: "#faf4f5",
+      surface: "#fffdfd",
+      ink: "#2c1d2a",
+      muted: "#7f6c7a",
+      accent: "#c2456a",
+      accentSoft: "#f6dfe2",
+      onAccent: "#ffffff",
+      line: "#efdde2",
+    },
+    fontPair: "contempo",
+    hero: "encore",
+    demoCategory: "other",
+    demoOccasionSlug: "retirement",
+    demoOccasion: "retirement",
+    occasions: ["retirement"],
+    isNew: true,
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Reunions                              */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "homecoming",
+    name: "Homecoming",
+    style: "Rust & Honey",
+    occasionLabel: "Family Reunions",
+    categories: ["family", "other"],
+    description:
+      "Rust, honey and cream with a big welcome-home headline, a group-portrait collage and a schedule of the weekend's gatherings.",
+    features: [
+      "Group-portrait collage",
+      "Rust & honey palette",
+      "Weekend schedule block",
+      "Family history note",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a warm family reunion website preview, rust and honey palette with a group portrait collage and welcoming editorial typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#9c3b2e",
+    colors: {
+      background: "#fbf5ec",
+      surface: "#fffdf8",
+      ink: "#2f221b",
+      muted: "#806c5d",
+      accent: "#9c3b2e",
+      accentSoft: "#f2e0c4",
+      onAccent: "#ffffff",
+      line: "#eedfca",
+    },
+    fontPair: "editorial",
+    hero: "homecoming",
+    demoCategory: "family",
+    demoOccasionSlug: "family-reunion",
+    demoOccasion: "reunion",
+    occasions: ["reunion"],
+    isNew: true,
+  },
+  {
+    slug: "alumni",
+    name: "Alumni",
+    style: "Pennant Navy",
+    occasionLabel: "School Reunions · Alumni",
+    categories: ["family", "education"],
+    description:
+      "Navy, pennant red and vintage cream: a letterman-style hero with class numerals, a crest and a nostalgic schedule for alumni weekends.",
+    features: [
+      "Class-year numerals",
+      "Pennant red & navy palette",
+      "Crest emblem",
+      "Reunion weekend schedule",
+      "Then-and-now gallery",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a nostalgic school reunion website preview, navy and pennant red palette with class numerals, a crest and varsity-style typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#c1462f",
+    colors: {
+      background: "#f7f2e6",
+      surface: "#fffdf8",
+      ink: "#14213d",
+      muted: "#6f6a78",
+      accent: "#c1462f",
+      accentSoft: "#e9d8a6",
+      onAccent: "#ffffff",
+      line: "#e3d9c4",
+    },
+    fontPair: "heritage",
+    hero: "alumni",
+    demoCategory: "family",
+    demoOccasionSlug: "school-reunion",
+    demoOccasion: "reunion-school",
+    occasions: ["reunion"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "gather",
+    name: "Gather",
+    style: "Polaroid Party",
+    occasionLabel: "Friends Reunions · Get-togethers",
+    categories: ["family", "other"],
+    description:
+      "Persimmon and teal with a scattered polaroid collage, sticker-style badges and a relaxed, fun schedule for friends getting back together.",
+    features: [
+      "Scattered polaroid collage",
+      "Persimmon & teal palette",
+      "Sticker-style occasion badges",
+      "Catch-up schedule",
+      "Photo gallery",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a fun friends reunion website preview, persimmon orange and teal palette with a scattered polaroid photo collage and playful typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#e05e3d",
+    colors: {
+      background: "#fdf7f1",
+      surface: "#ffffff",
+      ink: "#2b2622",
+      muted: "#7f7168",
+      accent: "#e05e3d",
+      accentSoft: "#f8ddd2",
+      onAccent: "#ffffff",
+      line: "#f0e2d8",
+    },
+    fontPair: "contempo",
+    hero: "gather",
+    demoCategory: "family",
+    demoOccasionSlug: "friends-reunion",
+    demoOccasion: "reunion",
+    occasions: ["reunion"],
+    isNew: true,
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Housewarmings                         */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "hearth",
+    name: "Hearth",
+    style: "Ochre Doorway",
+    occasionLabel: "Housewarmings · Open Houses",
+    categories: ["other", "family"],
+    description:
+      "Charcoal, linen and ochre with an arched doorway motif and a golden key: a warm welcome to the new address, with directions and registry.",
+    features: [
+      "Arched doorway motif",
+      "Ochre & linen palette",
+      "Key illustration",
+      "Open-house schedule & directions",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a warm housewarming website preview, linen and ochre palette with an arched doorway motif and an illustration of a golden key on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#c07c24",
+    colors: {
+      background: "#f8f4ec",
+      surface: "#fffdf8",
+      ink: "#2a2620",
+      muted: "#7e7466",
+      accent: "#c07c24",
+      accentSoft: "#f0e2c8",
+      onAccent: "#ffffff",
+      line: "#e9dfcf",
+    },
+    fontPair: "editorial",
+    hero: "hearth",
+    demoCategory: "other",
+    demoOccasionSlug: "housewarming",
+    demoOccasion: "housewarming",
+    occasions: ["housewarming"],
+    isNew: true,
+  },
+  {
+    slug: "abode",
+    name: "Abode",
+    style: "Gallery Wall",
+    occasionLabel: "Housewarmings · New Homes",
+    categories: ["other", "family"],
+    description:
+      "Concrete grey and deep sage with a grid of framed photos that reads like a gallery wall — modern, architectural and effortlessly cool.",
+    features: [
+      "Gallery-wall photo grid",
+      "Concrete & deep sage palette",
+      "Architectural grid lines",
+      "Open-house details",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a modern housewarming website preview, concrete grey and deep sage palette with a grid of framed interior photographs like a gallery wall on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#3f6c5a",
+    colors: {
+      background: "#f2f2ee",
+      surface: "#fbfbf8",
+      ink: "#1f2622",
+      muted: "#6c756f",
+      accent: "#3f6c5a",
+      accentSoft: "#d7e2db",
+      onAccent: "#ffffff",
+      line: "#dfe1da",
+    },
+    fontPair: "contempo",
+    hero: "abode",
+    demoCategory: "other",
+    demoOccasionSlug: "housewarming",
+    demoOccasion: "housewarming",
+    occasions: ["housewarming"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "porch",
+    name: "Porch",
+    style: "Sunny Porch",
+    occasionLabel: "Housewarmings · Open Houses",
+    categories: ["other", "family"],
+    description:
+      "Sunshine yellow and leafy green with a pitched-roof silhouette and a hanging porch light: bright, friendly and inviting.",
+    features: [
+      "Pitched-roof silhouette frame",
+      "Sunny yellow & leaf green palette",
+      "Porch-light illustration",
+      "Open-house schedule",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a bright housewarming website preview, sunny yellow and leaf green palette with a pitched-roof house silhouette and friendly typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#d99a14",
+    colors: {
+      background: "#fffaf0",
+      surface: "#ffffff",
+      ink: "#2c2a1f",
+      muted: "#7d7866",
+      accent: "#d99a14",
+      accentSoft: "#f9ecc7",
+      onAccent: "#2c2a1f",
+      line: "#f0e6cc",
+    },
+    fontPair: "editorial",
+    hero: "porch",
+    demoCategory: "other",
+    demoOccasionSlug: "housewarming",
+    demoOccasion: "housewarming",
+    occasions: ["housewarming"],
+    isNew: true,
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Religious celebrations                */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "praise",
+    name: "Praise",
+    style: "Sunburst Blue",
+    occasionLabel: "Thanksgivings · Faith Gatherings",
+    categories: ["other", "family"],
+    description:
+      "Royal blue and sun gold with radiating light rays behind the headline: a joyful thanksgiving design for church and faith gatherings.",
+    features: [
+      "Radiating sunburst rays",
+      "Royal blue & sun gold palette",
+      "Thanksgiving programme",
+      "Choir & speaker block",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a joyful religious thanksgiving website preview, royal blue and sun gold palette with radiating sunburst rays and bold serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#e0a21c",
+    colors: {
+      background: "#f4f6fc",
+      surface: "#ffffff",
+      ink: "#141f47",
+      muted: "#5f6784",
+      accent: "#e0a21c",
+      accentSoft: "#f8e7b5",
+      onAccent: "#141f47",
+      line: "#e1e4f0",
+    },
+    fontPair: "heritage",
+    hero: "praise",
+    demoCategory: "other",
+    demoOccasionSlug: "religious-celebration",
+    demoOccasion: "religious-celebration",
+    occasions: ["religious-celebration"],
+    isNew: true,
+  },
+  {
+    slug: "sanctum",
+    name: "Sanctum",
+    style: "Teal Triptych",
+    occasionLabel: "Thanksgivings · Faith Gatherings",
+    categories: ["other", "family"],
+    description:
+      "Deep teal, gold and ivory with a gothic triptych of arches, candle illustrations and stately serif type for a solemn or celebratory service.",
+    features: [
+      "Gothic triptych arches",
+      "Deep teal & gold palette",
+      "Candle illustrations",
+      "Programme & speaker block",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a solemn religious service website preview, deep teal and gold palette with a gothic triptych of arches and candles in stately serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#145c56",
+    colors: {
+      background: "#f4f6f4",
+      surface: "#fffdf8",
+      ink: "#14342f",
+      muted: "#5e746e",
+      accent: "#145c56",
+      accentSoft: "#e9dcc0",
+      onAccent: "#ffffff",
+      line: "#dbe4df",
+    },
+    fontPair: "classique",
+    hero: "sanctum",
+    demoCategory: "other",
+    demoOccasionSlug: "religious-celebration",
+    demoOccasion: "religious-celebration",
+    occasions: ["religious-celebration"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "faith",
+    name: "Faith",
+    style: "Lavender Light",
+    occasionLabel: "Faith Gatherings · Thanksgivings",
+    categories: ["other", "family"],
+    description:
+      "Soft lavender and gold with overlapping photo panels and a descending dove motif — gentle, luminous and hopeful for any faith milestone.",
+    features: [
+      "Overlapping photo panels",
+      "Lavender & gold palette",
+      "Dove illustration",
+      "Programme & message block",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a gentle faith celebration website preview, soft lavender and gold palette with overlapping photo panels and a dove illustration in luminous typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#6b4fa3",
+    colors: {
+      background: "#f8f5fc",
+      surface: "#ffffff",
+      ink: "#2a2140",
+      muted: "#776d8c",
+      accent: "#6b4fa3",
+      accentSoft: "#ece2f7",
+      onAccent: "#ffffff",
+      line: "#e8e0f2",
+    },
+    fontPair: "lumiere",
+    hero: "faith",
+    demoCategory: "other",
+    demoOccasionSlug: "religious-celebration",
+    demoOccasion: "religious-celebration",
+    occasions: ["religious-celebration"],
+    isNew: true,
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Memorials                             */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "remembrance",
+    name: "Remembrance",
+    style: "Quiet Slate",
+    occasionLabel: "Memorials · Remembrance Services",
+    categories: ["other", "family"],
+    description:
+      "Dove grey and slate teal with an oval portrait, white lilies and calm typography — a gentle space to remember a life and share memories.",
+    features: [
+      "Oval portrait with lily detail",
+      "Dove grey & slate teal palette",
+      "Life story & tribute block",
+      "Service details",
+      "Memory gallery",
+      "Guest messages",
+    ],
+    image: celebrationImage(
+      "a serene memorial website preview, dove grey and slate teal palette with an oval portrait, white lilies and calm refined typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#5e7a78",
+    colors: {
+      background: "#f5f5f3",
+      surface: "#ffffff",
+      ink: "#242b2a",
+      muted: "#6f7a78",
+      accent: "#5e7a78",
+      accentSoft: "#dfe7e5",
+      onAccent: "#ffffff",
+      line: "#e0e3df",
+    },
+    fontPair: "classique",
+    hero: "remembrance",
+    demoCategory: "other",
+    demoOccasionSlug: "memorial-remembrance",
+    demoOccasion: "memorial",
+    occasions: ["memorial"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+  {
+    slug: "eternal",
+    name: "Eternal",
+    style: "Moonlit Stars",
+    occasionLabel: "Memorials · Celebrations of Life",
+    categories: ["other", "family"],
+    description:
+      "Midnight blue and moon gold with a field of stars, a soft halo and candlelight — a luminous celebration of a life that still shines.",
+    features: [
+      "Starfield & candlelight",
+      "Midnight & moon gold palette",
+      "Soft halo portrait",
+      "Life tribute & service details",
+      "Memory gallery",
+      "Guest messages",
+    ],
+    image: celebrationImage(
+      "a night-sky memorial website preview, midnight blue and moon gold palette with a starfield, soft halo and candlelight in elegant typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#c9b37e",
+    colors: {
+      background: "#0c1018",
+      surface: "#141a26",
+      ink: "#eef0f3",
+      muted: "#9aa2b0",
+      accent: "#c9b37e",
+      accentSoft: "#3a3323",
+      onAccent: "#14110c",
+      line: "#1f2735",
+    },
+    fontPair: "lumiere",
+    hero: "eternal",
+    demoCategory: "other",
+    demoOccasionSlug: "memorial-remembrance",
+    demoOccasion: "memorial",
+    occasions: ["memorial"],
+    isNew: true,
+    packages: ["premium", "luxury"],
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* Occasion-specific collection: Versatile designs for any occasion     */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: "canvas",
+    name: "Canvas",
+    style: "Bento Versatile",
+    occasionLabel: "Any Celebration",
+    categories: ["other", "weddings", "birthdays", "family", "education", "corporate"],
+    description:
+      "A modern bento-grid hero in warm white, charcoal and teal green that reshapes itself around any occasion — farewells, proposals, parties and everything in between.",
+    features: [
+      "Bento-grid hero",
+      "Warm white & teal green palette",
+      "Works for any occasion",
+      "Schedule & venue block",
+      "Gallery with lightbox",
+      "RSVP",
+    ],
+    image: celebrationImage(
+      "a modern versatile celebration website preview, warm white charcoal and teal green bento-grid layout with clean sans-serif typography on a screen",
+      "portrait_16_9",
+    ),
+    accent: "#0f7b6c",
+    colors: {
+      background: "#faf9f5",
+      surface: "#ffffff",
+      ink: "#1f2421",
+      muted: "#6a716d",
+      accent: "#0f7b6c",
+      accentSoft: "#d5ebe6",
+      onAccent: "#ffffff",
+      line: "#e3e2da",
+    },
+    fontPair: "contempo",
+    hero: "canvas",
+    demoCategory: "other",
+    demoOccasionSlug: "farewell-party",
+    demoOccasion: "other",
+    occasions: ["other"],
+    versatile: true,
+    isNew: true,
+  },
 ];
 
 export function getTemplate(slug: string | null | undefined): TemplateDef {
@@ -1179,6 +3026,22 @@ export function getTemplate(slug: string | null | undefined): TemplateDef {
 export function templatesForCategory(categorySlug: string): TemplateDef[] {
   const matching = TEMPLATES.filter((t) => t.categories.includes(categorySlug as OccasionCategorySlug));
   return matching.length > 0 ? matching : TEMPLATES;
+}
+
+export function templateOccasions(template: Pick<TemplateDef, "occasions">): string[] {
+  return template.occasions ?? [];
+}
+
+/** True when the design was built specifically for this celebration choice. */
+export function isDedicatedTo(template: Pick<TemplateDef, "occasions" | "versatile">, occasionId: string): boolean {
+  return !template.versatile && templateOccasions(template).includes(occasionId);
+}
+
+/** Designs for a celebration choice: dedicated designs first, then versatile any-occasion designs. */
+export function templatesForOccasion(templates: TemplateDef[], occasionId: string): TemplateDef[] {
+  const dedicated = templates.filter((t) => isDedicatedTo(t, occasionId));
+  const versatile = templates.filter((t) => t.versatile);
+  return [...dedicated, ...versatile];
 }
 
 export function resolveColors(colors: Partial<ColorSettings> | undefined, template: TemplateDef): ColorSettings {

@@ -6,8 +6,8 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { TemplateGrid } from "@/components/site/TemplateGrid";
 import { listPublicTemplateCards } from "@/lib/template-catalog";
 
-/** Homepage showcase: one wedding, one traditional, one birthday design. */
-const HOMEPAGE_SLUGS = ["soleil", "adaeze", "zuri"];
+/** Homepage showcase: one luxury wedding, one milestone birthday, one graduation design. */
+const HOMEPAGE_SLUGS = ["reverie", "gilded", "scholar"];
 
 export function Templates() {
   return (

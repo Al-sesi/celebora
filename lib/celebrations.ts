@@ -131,6 +131,12 @@ export const celebrationChoices: CelebrationChoice[] = [
     description: "Bring everyone back together again.",
     category: "family",
     defaultSub: "family-reunion",
+    refinements: [
+      { slug: "family-reunion", name: "Family Reunion" },
+      { slug: "school-reunion", name: "School Reunion" },
+      { slug: "class-reunion", name: "Class Reunion" },
+      { slug: "friends-reunion", name: "Friends Reunion" },
+    ],
   },
   {
     id: "housewarming",

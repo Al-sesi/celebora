@@ -8,7 +8,14 @@ import { SectionBody, sectionHasContent } from "./Sections";
 import { TemplateRoot } from "./TemplateRoot";
 import { monogramOf, templateStyle } from "./utils";
 
-const ORNATE_HEROES = new Set(["aurelia", "rosalie", "monarch", "heirloom", "adaeze", "nocturne", "celeste", "soleil"]);
+const ORNATE_HEROES = new Set([
+  "aurelia", "rosalie", "monarch", "heirloom", "adaeze", "nocturne", "celeste", "soleil",
+  // Occasion collection: decorative heroes that should carry ornamented section headings too.
+  "reverie", "vows", "gilded", "evermore", "jubilee", "promise",
+  "sprinkle", "oriki", "lullaby", "blossom", "halo", "nest", "grace", "sanctuary", "psalm", "barakah", "noor", "ameen",
+  "scholar", "accolade", "emeritus", "legacy", "encore", "homecoming", "alumni", "gather", "hearth", "porch",
+  "praise", "sanctum", "faith", "remembrance", "eternal",
+]);
 const MEMORY_HIDDEN = new Set(["countdown", "rsvp", "gifts"]);
 
 function sectionsFor(data: SiteRenderData): ResolvedSection[] {

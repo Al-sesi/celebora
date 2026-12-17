@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
-import { TEMPLATES, getTemplate, type TemplateDef } from "@/lib/templates";
+import { TEMPLATES, getTemplate, templateTier, type TemplateDef } from "@/lib/templates";
 import { occasionCategories } from "@/lib/occasions";
 import { signStoragePaths } from "@/lib/public-site";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -20,7 +20,16 @@ function isExternal(ref: string): boolean {
   return /^(https?:\/\/|\/|data:|blob:)/i.test(ref);
 }
 
-const FEATURED_SLUGS = ["aurelia", "rosalie", "monarch", "nocturne", "celeste"];
+const FEATURED_SLUGS = [
+  "aurelia", "rosalie", "monarch", "nocturne", "celeste",
+  // Occasion-collection flagships so every celebration has featured designs.
+  "reverie", "gilded", "oriki", "evermore", "jubilee", "scholar", "sanctuary", "barakah",
+  "accolade", "launchpad", "emeritus", "homecoming", "hearth", "praise", "remembrance", "canvas",
+];
+const POPULAR_SLUGS = [
+  "aurelia", "adaeze", "rosalie", "fete", "zuri", "soleil", "nocturne", "celeste",
+  "laurel", "meridian", "reverie", "gilded", "oriki", "scholar", "evermore", "accolade",
+];
 
 function codeEntry(t: TemplateDef, sortOrder: number): CatalogTemplate {
   return {
@@ -148,12 +157,40 @@ export function toTemplateCard(item: CatalogTemplate): MarketingTemplate {
     image: item.image,
     accent: item.accent,
     categories: item.categories,
+    occasions: item.occasions ?? [],
+    versatile: Boolean(item.versatile),
+    isNew: Boolean(item.isNew),
+    featured: item.featured || FEATURED_SLUGS.includes(item.slug),
+    popular: POPULAR_SLUGS.includes(item.slug),
+    tier: templateTier(item),
   };
 }
 
 /** Active catalogue templates as marketing cards. */
 export async function listPublicTemplateCards(): Promise<MarketingTemplate[]> {
   return (await getCatalog()).map(toTemplateCard);
+}
+
+/** Picks related designs: shared celebrations first, then shared categories, preserving catalogue order. */
+export function relatedCatalogTemplates(all: CatalogTemplate[], slug: string, limit = 2): CatalogTemplate[] {
+  const current = all.find((item) => item.slug === slug);
+  if (!current) return [];
+  const occasionsOf = (item: CatalogTemplate) => (item.versatile ? [] : item.occasions ?? []);
+  const currentOccasions = occasionsOf(current);
+  const currentCategories: OccasionCategorySlug[] = current.categories.filter((c) => c !== "other");
+  const score = (item: CatalogTemplate) => {
+    const sharedOccasions = occasionsOf(item).filter((o) => currentOccasions.includes(o)).length;
+    const sharedCategories = item.categories.filter((c) => currentCategories.includes(c)).length;
+    return sharedOccasions * 10 + sharedCategories;
+  };
+  // On equal overlap, prefer designs with a similarly narrow focus (specialists before all-rounders).
+  const spread = (item: CatalogTemplate) => Math.abs(occasionsOf(item).length - currentOccasions.length);
+  return all
+    .filter((item) => item.slug !== slug)
+    .map((item, order) => ({ item, order, score: score(item), spread: spread(item) }))
+    .sort((a, b) => b.score - a.score || a.spread - b.spread || a.order - b.order)
+    .slice(0, limit)
+    .map((row) => row.item);
 }
 
 /** Resolves any stored template slug (including inactive/admin-created ones) to a renderable definition. */
