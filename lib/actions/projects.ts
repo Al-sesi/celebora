@@ -359,7 +359,7 @@ export async function publishProject(input: { id: string; slug?: string }): Prom
     // required unless the administrator has turned the requirement off.
     // Enforced here on the server; the database guard blocks direct bypasses.
     const [entitlements, packages, settings, catalog] = await Promise.all([
-      getEntitlementsForUser(user.id),
+      getEntitlementsForUser(user.id, user.email),
       listPackages(),
       getPlatformSettings(),
       getCatalog({ includeInactive: true }),
@@ -640,7 +640,7 @@ export async function saveEvents(input: {
   // Drafts can be edited freely on any design; the package schedule allowance
   // only applies once a website is live.
   if (existing.status === "published") {
-    const entitlements = await getEntitlementsForUser(user.id);
+    const entitlements = await getEntitlementsForUser(user.id, user.email);
     const maxEvents = Math.max(1, entitlements.maxEvents || 1);
     if (input.events.length > maxEvents) {
       return {

@@ -40,7 +40,7 @@ async function PreviewLoader({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="-mx-4 -my-7 sm:-mx-6 lg:-mx-10 lg:-my-10">
-      <TemplateSite data={preview} templateSlug={project.template_slug} template={template} />
+      <TemplateSite data={preview} templateSlug={project.template_slug} template={template} countdownDownload />
       <div className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-ivory/95 p-1.5 pl-4 shadow-[var(--shadow-lift)] backdrop-blur">
           <span className="text-[0.78rem] font-medium text-charcoal/80">Preview mode</span>

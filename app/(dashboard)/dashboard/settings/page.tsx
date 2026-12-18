@@ -26,7 +26,7 @@ async function SettingsContent() {
   const profile = session?.profile;
 
   const [planState, usage] = session
-    ? await Promise.all([getAccountPlanState(session.profile), getStorageUsage(session.profile.id)])
+    ? await Promise.all([getAccountPlanState(session.profile, session.user.email), getStorageUsage(session.profile.id)])
     : [null, null];
 
   let avatarUrl = profile?.avatar_url ?? null;

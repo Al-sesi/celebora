@@ -1,6 +1,7 @@
 "use server";
 
 import { getOwnerSession, isUuid } from "@/lib/projects-server";
+import { isComplimentaryEmail } from "@/lib/complimentary";
 import { getPackageBySlug } from "@/lib/packages-server";
 import { validateDiscountForPurchase, type DiscountLike } from "@/lib/packages";
 import { initializeTransaction, isPaystackConfigured } from "@/lib/paystack";
@@ -46,6 +47,9 @@ export async function startCheckout(input: {
 
   const email = session.user.email;
   if (!email) return { ok: false, error: "Your account needs an email address to receive a receipt." };
+  if (isComplimentaryEmail(email)) {
+    return { ok: false, error: "Your account has complimentary access to every package — there is nothing to pay." };
+  }
 
   if (rateLimited(`checkout:${session.profile.id}`, 10, 10 * 60 * 1000)) {
     return { ok: false, error: "Too many checkout attempts. Please wait a few minutes and try again." };

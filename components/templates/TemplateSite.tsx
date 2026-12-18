@@ -1,4 +1,5 @@
 import { formatEventDateShort } from "@/lib/format";
+import { buildCountdownDesign } from "@/lib/countdown";
 import { resolveVisibleSections, type ResolvedSection } from "@/lib/sections";
 import { getSiteUrl } from "@/lib/supabase/env";
 import { getTemplate, type TemplateDef } from "@/lib/templates";
@@ -108,6 +109,7 @@ export function TemplateSite({
   templateSlug,
   template: templateOverride,
   animate = true,
+  countdownDownload,
 }: {
   data: SiteRenderData;
   templateSlug: string;
@@ -115,11 +117,15 @@ export function TemplateSite({
   template?: TemplateDef;
   /** Motion layer; disabled inside the editor's scaled live preview. */
   animate?: boolean;
+  /** Shows the "Download Countdown" action. Defaults to live sites only. */
+  countdownDownload?: boolean;
 }) {
   const template = templateOverride ?? getTemplate(templateSlug);
   const sections = sectionsFor(data).filter((section) => sectionHasContent(section, data));
   const memories = data.isPastEvent;
   const ornate = ORNATE_HEROES.has(template.hero);
+  const showCountdownDownload = countdownDownload ?? (data.mode === "live" && Boolean(data.slug));
+  const countdownDesign = showCountdownDownload ? buildCountdownDesign(data, template) : null;
 
   const anchors = {
     events: sections.some((s) => s.builtin === "events"),
@@ -150,7 +156,7 @@ export function TemplateSite({
                 tinted ? "border-y border-[var(--t-line)]/70 bg-[var(--t-surface)]/50" : ""
               }`}
             >
-              <SectionBody section={section} data={data} ornate={ornate} index={index} />
+              <SectionBody section={section} data={data} ornate={ornate} index={index} countdown={countdownDesign} />
             </section>
           );
         })}

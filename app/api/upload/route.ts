@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   let entitlements: Entitlements;
   let usage: StorageUsage;
   try {
-    [entitlements, usage] = await Promise.all([getEntitlementsForUser(user.id), getStorageUsage(user.id)]);
+    [entitlements, usage] = await Promise.all([getEntitlementsForUser(user.id, user.email), getStorageUsage(user.id)]);
   } catch {
     return fail("Uploads are temporarily unavailable. Please try again shortly.", 503);
   }

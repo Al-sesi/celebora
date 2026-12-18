@@ -50,7 +50,7 @@ async function Overview() {
   ]);
 
   const [planState, usage] = session
-    ? await Promise.all([getAccountPlanState(session.profile), getStorageUsage(session.profile.id)])
+    ? await Promise.all([getAccountPlanState(session.profile, session.user.email), getStorageUsage(session.profile.id)])
     : [null, null];
   // eslint-disable-next-line react-hooks/purity
   const nowMs = Date.now();

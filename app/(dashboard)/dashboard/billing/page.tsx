@@ -31,7 +31,7 @@ async function BillingContent({ searchParams }: { searchParams: SearchParams }) 
   await sweepStalePendingTransactions(session.profile.id);
 
   const [state, usage, transactions] = await Promise.all([
-    getAccountPlanState(session.profile),
+    getAccountPlanState(session.profile, session.user.email),
     getStorageUsage(session.profile.id),
     listUserTransactions(session.profile.id, 100),
   ]);

@@ -28,7 +28,7 @@ async function DomainLoader({ params }: { params: Promise<{ id: string }> }) {
 
   const [domain, state, settings] = await Promise.all([
     getProjectDomain(project.id),
-    getAccountPlanState(session.profile),
+    getAccountPlanState(session.profile, session.user.email),
     getPlatformSettings(),
   ]);
 

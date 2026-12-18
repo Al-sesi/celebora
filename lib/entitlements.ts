@@ -9,6 +9,7 @@ import {
   type Package,
   type PlanSnapshot,
 } from "@/lib/packages";
+import { withComplimentaryPlan } from "@/lib/complimentary";
 import { draftStorageLimitBytesFromMb } from "@/lib/drafts";
 import type { Profile } from "@/lib/types";
 
@@ -26,7 +27,7 @@ async function withDraftStorageLimit(entitlements: Entitlements): Promise<Entitl
 }
 
 /** Reads a profile row (service role) and resolves its live entitlements. */
-export async function getEntitlementsForUser(userId: string): Promise<Entitlements> {
+export async function getEntitlementsForUser(userId: string, email?: string | null): Promise<Entitlements> {
   if (!userId) {
     const packages = await listPackages();
     return withDraftStorageLimit(entitlementsFromPlan({ plan: "none", plan_status: "none" }, packages));
@@ -39,31 +40,34 @@ export async function getEntitlementsForUser(userId: string): Promise<Entitlemen
       .eq("id", userId)
       .maybeSingle();
     const packages = await listPackages();
-    return withDraftStorageLimit(
-      entitlementsFromPlan(
-        {
-          plan: data?.plan ?? "none",
-          plan_status: data?.plan_status ?? "none",
-          plan_started_at: data?.plan_started_at ?? null,
-          plan_expires_at: data?.plan_expires_at ?? null,
-        },
-        packages,
-      ),
+    const profile = withComplimentaryPlan(
+      {
+        plan: data?.plan ?? "none",
+        plan_status: data?.plan_status ?? "none",
+        plan_started_at: data?.plan_started_at ?? null,
+        plan_expires_at: data?.plan_expires_at ?? null,
+      },
+      email,
+      packages,
     );
+    return withDraftStorageLimit(entitlementsFromPlan(profile, packages));
   } catch {
     const packages = await listPackages();
     return withDraftStorageLimit(entitlementsFromPlan({ plan: "none", plan_status: "none" }, packages));
   }
 }
 
-export async function getEntitlementsForProfile(profile: {
-  plan: string;
-  plan_status?: string | null;
-  plan_started_at?: string | null;
-  plan_expires_at?: string | null;
-}): Promise<Entitlements> {
+export async function getEntitlementsForProfile(
+  profile: {
+    plan: string;
+    plan_status?: string | null;
+    plan_started_at?: string | null;
+    plan_expires_at?: string | null;
+  },
+  email?: string | null,
+): Promise<Entitlements> {
   const packages = await listPackages();
-  return withDraftStorageLimit(entitlementsFromPlan(profile, packages));
+  return withDraftStorageLimit(entitlementsFromPlan(withComplimentaryPlan(profile, email, packages), packages));
 }
 
 export type AccountPlanState = {
@@ -73,14 +77,19 @@ export type AccountPlanState = {
   packages: Package[];
 };
 
-export async function getAccountPlanState(profile: {
-  plan: string;
-  plan_status?: string | null;
-  plan_started_at?: string | null;
-  plan_expires_at?: string | null;
-}): Promise<AccountPlanState> {
-  const [packages, entitlements] = await Promise.all([listPackages(), getEntitlementsForProfile(profile)]);
-  const effective = resolveEffectivePlan(profile, packages);
+export async function getAccountPlanState(
+  profile: {
+    plan: string;
+    plan_status?: string | null;
+    plan_started_at?: string | null;
+    plan_expires_at?: string | null;
+  },
+  email?: string | null,
+): Promise<AccountPlanState> {
+  const packages = await listPackages();
+  const effectiveProfile = withComplimentaryPlan(profile, email, packages);
+  const entitlements = await withDraftStorageLimit(entitlementsFromPlan(effectiveProfile, packages));
+  const effective = resolveEffectivePlan(effectiveProfile, packages);
   return {
     effective,
     entitlements,

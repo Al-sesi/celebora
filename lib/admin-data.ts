@@ -2,6 +2,7 @@ import "server-only";
 
 import { normalizeRole, type AdminRole } from "@/lib/admin-permissions";
 import { entitlementsFromPlan, type Entitlements } from "@/lib/packages";
+import { withComplimentaryPlan } from "@/lib/complimentary";
 import { getPlatformSettings, listPackages } from "@/lib/packages-server";
 import { draftStorageLimitBytesFromMb } from "@/lib/drafts";
 import { countDiscountUses } from "@/lib/payments-server";
@@ -741,7 +742,10 @@ export async function getAdminStorageOverview(): Promise<AdminStorageOverview> {
       const usage = (storageUsage ? storageUsage.get(userId) : mediaByUser.get(userId)) ?? zeroUsage;
       const used = usage.imageBytes + usage.videoBytes + usage.otherBytes;
       if (used === 0) continue;
-      const entitlements: Entitlements = entitlementsFromPlan(profile, packages);
+      const entitlements: Entitlements = entitlementsFromPlan(
+        withComplimentaryPlan(profile, auth.get(userId)?.email, packages),
+        packages,
+      );
       const limit = entitlements.active ? entitlements.storageLimitBytes : draftLimitBytes;
       perUser.push({
         userId,

@@ -47,7 +47,7 @@ async function EditorLoader({
     listProjectEventsForOwner(project.id),
     listAlbumsWithMedia(project.id, { includeHiddenAlbums: true, includePending: true, includeEmpty: true }),
     getCatalog({ includeInactive: true }),
-    getAccountPlanState(session.profile),
+    getAccountPlanState(session.profile, session.user.email),
   ]);
 
   const templates: TemplateDef[] = catalog

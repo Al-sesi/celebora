@@ -1,11 +1,13 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { localImageSrcSet } from "@/components/ui/SmartImage";
+import type { CountdownDesign } from "@/lib/countdown-design";
 import { formatEventDateShort, formatTimeRange, isPastDate } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import type { ResolvedSection } from "@/lib/sections";
 import type { ProjectEvent, SiteRenderData } from "@/lib/types";
 import { Countdown } from "./Countdown";
+import { CountdownDownload } from "./CountdownDownload";
 import { Gallery } from "./Gallery";
 import { GalleryLockForm } from "./AccessForms";
 import { RsvpForm } from "./RsvpForm";
@@ -16,6 +18,7 @@ type SectionProps = {
   data: SiteRenderData;
   ornate: boolean;
   index: number;
+  countdown?: CountdownDesign | null;
 };
 
 function Heading({
@@ -222,7 +225,7 @@ function StorySection({ data, section, ornate, index }: SectionProps) {
 /* ------------------------------------------------------------------ */
 /* Countdown                                                           */
 /* ------------------------------------------------------------------ */
-function CountdownSection({ data, section, ornate, index }: SectionProps) {
+function CountdownSection({ data, section, ornate, index, countdown }: SectionProps) {
   const upcoming = nextUpcomingEvent(data.events);
   const date = upcoming?.event_date || data.content.date;
   if (!date || isPastDate(date)) return null;
@@ -231,6 +234,7 @@ function CountdownSection({ data, section, ornate, index }: SectionProps) {
     <Shell className="max-w-3xl">
       <Heading title={section.title} eyebrow={upcoming?.name || undefined} ornate={ornate} index={index} />
       <Countdown date={date} time={time} label={upcoming?.name ? `Counting down to ${upcoming.name}` : "Counting down to the celebration"} />
+      {countdown && <CountdownDownload design={countdown} />}
     </Shell>
   );
 }
