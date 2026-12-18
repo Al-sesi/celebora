@@ -167,6 +167,14 @@ export function RegisterForm() {
           {busy === "register" ? "Creating your account…" : "Create account"}
           {busy !== "register" && <Icon name="arrow-right" size={18} />}
         </Button>
+
+        <p className="text-center text-[0.8rem] leading-relaxed text-muted">
+          By creating an account, you agree to our{" "}
+          <a href="/terms" className="font-medium text-ink underline underline-offset-4">
+            Terms and Conditions
+          </a>
+          .
+        </p>
       </form>
 
       {error ? (

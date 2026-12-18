@@ -1,8 +1,14 @@
 import Link from "next/link";
-import { parseMarkdown, type BlockNode, type InlineNode } from "@/lib/markdown";
+import { parseMarkdown, type BlockNode, type InlineNode, type TableAlign } from "@/lib/markdown";
 
 function isExternal(href: string): boolean {
   return /^https?:\/\//i.test(href) || href.startsWith("mailto:");
+}
+
+function alignClass(align: TableAlign | undefined): string {
+  if (align === "center") return "text-center";
+  if (align === "right") return "text-right";
+  return "text-left";
 }
 
 function renderInline(nodes: InlineNode[], keyPrefix: string) {
@@ -67,6 +73,37 @@ function renderBlock(block: BlockNode, index: number) {
         <blockquote key={key} className="mt-7 rounded-r-[1.2rem] border-l-2 border-gold-soft bg-cream/60 px-6 py-5 font-display text-[1.15rem] leading-relaxed text-ink">
           {renderInline(block.children, key)}
         </blockquote>
+      );
+    case "table":
+      return (
+        <div key={key} className="mt-6 overflow-x-auto rounded-[1.1rem] border border-line">
+          <table className="w-full border-collapse text-[0.97rem]">
+            <thead className="bg-cream/70">
+              <tr>
+                {block.header.map((cell, c) => (
+                  <th
+                    key={c}
+                    scope="col"
+                    className={`px-5 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-gold-deep ${alignClass(block.align[c])}`}
+                  >
+                    {renderInline(cell, `${key}-h-${c}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r} className="border-t border-line">
+                  {row.map((cell, c) => (
+                    <td key={c} className={`px-5 py-3 leading-relaxed text-charcoal/85 ${alignClass(block.align[c])}`}>
+                      {renderInline(cell, `${key}-${r}-${c}`)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       );
     case "divider":
       return <hr key={key} className="my-10 border-line" />;

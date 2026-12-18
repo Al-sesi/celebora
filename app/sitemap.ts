@@ -12,6 +12,7 @@ const STATIC_PRIORITY: Record<string, number> = {
   "/occasions": 0.8,
   "/pricing": 0.8,
   "/blog": 0.8,
+  "/terms": 0.3,
 };
 
 /**

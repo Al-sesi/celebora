@@ -139,6 +139,35 @@ describe("markdown rendering safety", () => {
     expect(levels).toEqual([2, 2, 3, null]);
     expect(blocks[3].type).toBe("paragraph");
   });
+
+  it("parses pipe tables with column alignment and inline links in cells", () => {
+    const blocks = parseMarkdown(
+      [
+        "Intro text",
+        "| Package | Storage |",
+        "| ------- | ------: |",
+        "| Classic | 5 GB |",
+        "| [Premium](/pricing) | 15 GB |",
+        "",
+        "After table",
+      ].join("\n"),
+    );
+    expect(blocks.map((block) => block.type)).toEqual(["paragraph", "table", "paragraph"]);
+    const table = blocks[1];
+    if (table.type !== "table") throw new Error("expected a table block");
+    expect(table.align).toEqual(["left", "right"]);
+    expect(table.header).toEqual([
+      [{ type: "text", text: "Package" }],
+      [{ type: "text", text: "Storage" }],
+    ]);
+    expect(table.rows).toHaveLength(2);
+    expect(table.rows[1][0]).toEqual([{ type: "link", href: "/pricing", children: [{ type: "text", text: "Premium" }] }]);
+  });
+
+  it("collects internal links from table cells", () => {
+    const links = collectInternalLinks("| Page | Note |\n| --- | --- |\n| [Pricing](/pricing) | ok |");
+    expect(links).toEqual(["/pricing"]);
+  });
 });
 
 describe("blog seed content", () => {

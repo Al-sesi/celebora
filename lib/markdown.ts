@@ -3,11 +3,14 @@ export type InlineNode =
   | { type: "strong"; children: InlineNode[] }
   | { type: "link"; href: string; children: InlineNode[] };
 
+export type TableAlign = "left" | "center" | "right";
+
 export type BlockNode =
   | { type: "heading"; level: 2 | 3; children: InlineNode[] }
   | { type: "paragraph"; children: InlineNode[] }
   | { type: "list"; ordered: boolean; items: InlineNode[][] }
   | { type: "quote"; children: InlineNode[] }
+  | { type: "table"; align: TableAlign[]; header: InlineNode[][]; rows: InlineNode[][][] }
   | { type: "divider" };
 
 /** Only site-relative paths, fragments, http(s) and mailto links survive. */
@@ -68,6 +71,28 @@ const UL_RE = /^[-*]\s+(.+)$/;
 const OL_RE = /^\d+[.)]\s+(.+)$/;
 const QUOTE_RE = /^>\s?(.*)$/;
 const DIVIDER_RE = /^(?:-{3,}|\*{3,})$/;
+const TABLE_SEP_RE = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/;
+
+function splitTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return trimmed.split("|").map((cell) => cell.trim());
+}
+
+function tableAlign(separator: string): TableAlign[] {
+  return splitTableRow(separator).map((cell) => {
+    const left = cell.startsWith(":");
+    const right = cell.endsWith(":");
+    if (left && right) return "center";
+    if (right) return "right";
+    return "left";
+  });
+}
+
+function isTableStart(lines: string[], index: number): boolean {
+  const line = lines[index]?.trim() ?? "";
+  const next = lines[index + 1]?.trim() ?? "";
+  return line.includes("|") && TABLE_SEP_RE.test(next) && next.includes("-");
+}
 
 function startsBlock(line: string): boolean {
   return (
@@ -139,11 +164,26 @@ export function parseMarkdown(source: string): BlockNode[] {
       continue;
     }
 
+    if (isTableStart(lines, i)) {
+      const header = splitTableRow(lines[i]).map(parseInline);
+      const align = tableAlign(lines[i + 1]);
+      i += 2;
+      const rows: InlineNode[][][] = [];
+      while (i < lines.length) {
+        const current = lines[i].trim();
+        if (!current || !current.includes("|")) break;
+        rows.push(splitTableRow(current).map(parseInline));
+        i += 1;
+      }
+      blocks.push({ type: "table", align, header, rows });
+      continue;
+    }
+
     const paragraph: string[] = [line];
     i += 1;
     while (i < lines.length) {
       const next = lines[i].trim();
-      if (!next || startsBlock(next)) break;
+      if (!next || startsBlock(next) || isTableStart(lines, i)) break;
       paragraph.push(next);
       i += 1;
     }
@@ -169,6 +209,10 @@ export function collectInternalLinks(source: string): string[] {
   for (const block of parseMarkdown(source)) {
     if (block.type === "heading" || block.type === "paragraph" || block.type === "quote") visit(block.children);
     else if (block.type === "list") block.items.forEach(visit);
+    else if (block.type === "table") {
+      block.header.forEach(visit);
+      block.rows.forEach((row) => row.forEach(visit));
+    }
   }
   return links;
 }
