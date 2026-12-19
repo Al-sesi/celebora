@@ -660,6 +660,7 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
       { label: "Contact", href: "mailto:celebora01@gmail.com" },
       { label: "FAQ", href: "/#faq" },
       { label: "Terms & Conditions", href: "/terms" },
+      { label: "Privacy Policy", href: "/privacy" },
     ],
   },
 ];

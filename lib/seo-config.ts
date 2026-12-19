@@ -77,7 +77,7 @@ export const PRIVATE_ROBOT_PATHS = [
 ];
 
 /** Static marketing pages that are always listed in the sitemap. */
-export const STATIC_SITEMAP_PATHS = ["/", "/templates", "/occasions", "/pricing", "/blog", "/terms"];
+export const STATIC_SITEMAP_PATHS = ["/", "/templates", "/occasions", "/pricing", "/blog", "/terms", "/privacy"];
 
 function text(value: unknown, fallback: string, max: number): string {
   if (typeof value !== "string") return fallback;

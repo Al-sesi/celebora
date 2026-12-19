@@ -247,11 +247,11 @@ This may include:
 - Guest responses and contributions.
 - Technical information required for security, analytics, and platform performance.
 
-Celebora will handle personal information in accordance with its Privacy Policy and applicable data protection laws.
+Celebora will handle personal information in accordance with its [Privacy Policy](/privacy) and applicable data protection laws.
 
 Users should avoid publishing sensitive personal information about themselves or others without appropriate permission.
 
-Our Privacy Policy explains in greater detail how information is collected, used, stored, and protected.
+Our [Privacy Policy](/privacy) explains in greater detail how information is collected, used, stored, and protected.
 
 ## 13. Acceptable Use
 
@@ -372,7 +372,7 @@ Please include relevant account or transaction information when contacting suppo
 
 ## 22. Final Agreement
 
-These Terms and Conditions, together with Celebora's Privacy Policy and any additional policies displayed during the use or purchase of specific services, constitute the agreement governing your use of Celebora.
+These Terms and Conditions, together with Celebora's [Privacy Policy](/privacy) and any additional policies displayed during the use or purchase of specific services, constitute the agreement governing your use of Celebora.
 
 If any provision of these Terms is found to be unenforceable, the remaining provisions will continue to apply to the extent permitted by law.
 

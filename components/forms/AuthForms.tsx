@@ -172,6 +172,10 @@ export function RegisterForm() {
           By creating an account, you agree to our{" "}
           <a href="/terms" className="font-medium text-ink underline underline-offset-4">
             Terms and Conditions
+          </a>{" "}
+          and{" "}
+          <a href="/privacy" className="font-medium text-ink underline underline-offset-4">
+            Privacy Policy
           </a>
           .
         </p>
