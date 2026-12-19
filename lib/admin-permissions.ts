@@ -31,6 +31,8 @@ export type Permission =
   | "payments.manage"
   | "storage.view"
   | "storage.manage"
+  | "video.view"
+  | "video.manage"
   | "settings.manage"
   | "seo.view"
   | "seo.manage"
@@ -70,6 +72,8 @@ const ADMIN: Permission[] = [
   "seo.manage",
   "blog.view",
   "blog.manage",
+  "video.view",
+  "video.manage",
   "audit.view",
 ];
 

@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  serverExternalPackages: ["ffmpeg-static"],
+  outputFileTracingIncludes: {
+    "/api/admin/video-studio": ["./assets/ad/**/*", "./node_modules/ffmpeg-static/**/*"],
+    "/api/admin/video-studio/*": ["./assets/ad/**/*", "./node_modules/ffmpeg-static/**/*"],
+    "/api/admin/video-studio/*/media": ["./assets/ad/**/*", "./node_modules/ffmpeg-static/**/*"],
+    "/api/admin/video-studio/*/step": ["./assets/ad/**/*", "./node_modules/ffmpeg-static/**/*"],
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "**.supabase.co", pathname: "/storage/v1/**" },

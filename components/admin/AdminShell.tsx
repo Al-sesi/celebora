@@ -15,6 +15,7 @@ const NAV: NavItem[] = [
   { href: "/admin/websites", label: "Websites", icon: "globe", permission: "websites.view" },
   { href: "/admin/reports", label: "Reports", icon: "alert", permission: "reports.view" },
   { href: "/admin/templates", label: "Templates", icon: "palette", permission: "templates.view" },
+  { href: "/admin/video-studio", label: "Video Studio", icon: "video", permission: "video.view" },
   { href: "/admin/packages", label: "Pricing & Packages", icon: "star", permission: "packages.view" },
   { href: "/admin/discounts", label: "Discounts", icon: "sparkle", permission: "discounts.view" },
   { href: "/admin/promotions", label: "Promotions", icon: "gift", permission: "promotions.view" },

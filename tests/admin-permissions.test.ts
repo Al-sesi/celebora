@@ -37,6 +37,8 @@ const ALL_PERMISSIONS: Permission[] = [
   "seo.manage",
   "blog.view",
   "blog.manage",
+  "video.view",
+  "video.manage",
   "audit.view",
 ];
 
@@ -91,6 +93,17 @@ describe("admin roles and permissions", () => {
     expect(can("support", "blog.view")).toBe(false);
     expect(can("admin", "roles.manage")).toBe(false);
     expect(can("admin", "settings.manage")).toBe(false);
+  });
+
+  it("restricts the Video Studio to admins and super admins", () => {
+    for (const role of ["user", "support", "moderator"] as AdminRole[]) {
+      expect(can(role, "video.view")).toBe(false);
+      expect(can(role, "video.manage")).toBe(false);
+    }
+    expect(can("admin", "video.view")).toBe(true);
+    expect(can("admin", "video.manage")).toBe(true);
+    expect(can("super_admin", "video.view")).toBe(true);
+    expect(can("super_admin", "video.manage")).toBe(true);
   });
 
   it("keeps roles.manage and settings.manage exclusive to super admins", () => {
