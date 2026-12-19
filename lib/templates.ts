@@ -3050,11 +3050,31 @@ export function resolveColors(colors: Partial<ColorSettings> | undefined, templa
 
 export type TemplateTier = "classic" | "premium" | "luxury";
 
-/** Classic designs are open to everyone; premium and luxury designs are tied to packages. */
-export function templateTier(template: Pick<TemplateDef, "packages">): TemplateTier {
-  const packages = template.packages ?? [];
-  if (packages.length === 1 && packages[0] === "luxury") return "luxury";
-  return packages.length > 0 ? "premium" : "classic";
+const TEMPLATE_TIERS: readonly TemplateTier[] = ["classic", "premium", "luxury"];
+
+/** Cleans a stored `package_slugs` value: array of slugs, ignoring missing, non-string, empty or duplicate entries. */
+export function normaliseTemplatePackages(raw: unknown): string[] {
+  const list = Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : [];
+  const cleaned = list
+    .map((item) => (typeof item === "string" ? item.trim().toLowerCase() : ""))
+    .filter(Boolean);
+  return Array.from(new Set(cleaned));
+}
+
+/**
+ * Package tier assigned to a design, derived from its stored `package_slugs`
+ * (the lowest-ranked package that unlocks it). Designs with no package
+ * restriction — or with missing/unrecognised values — are Classic, open to every package.
+ */
+export function templateTier(template: Pick<TemplateDef, "packages"> | null | undefined): TemplateTier {
+  const slugs = normaliseTemplatePackages(template?.packages);
+  return TEMPLATE_TIERS.find((tier) => slugs.includes(tier)) ?? "classic";
+}
+
+/** Display label for a package tier: "Classic", "Premium" or "Luxury". */
+export function templateTierLabel(tier: TemplateTier | string | null | undefined): string {
+  const match = TEMPLATE_TIERS.find((item) => item === tier);
+  return match ? match.charAt(0).toUpperCase() + match.slice(1) : "Classic";
 }
 
 const TIER_SECTIONS: Record<TemplateTier, Partial<Record<OccasionCategorySlug, BuiltinSectionId[]>>> = {

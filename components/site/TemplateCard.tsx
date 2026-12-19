@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { BrowserFrame } from "@/components/ui/BrowserFrame";
+import { TemplatePackageBadge } from "@/components/site/TemplatePackageBadge";
 import type { Template } from "@/lib/site";
 
 export function TemplateCard({ template }: { template: Template }) {
@@ -21,20 +22,17 @@ export function TemplateCard({ template }: { template: Template }) {
               {template.occasion}
             </span>
           </div>
-          {(template.isNew || template.tier === "luxury") && (
+          {template.isNew && (
             <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-              {template.isNew && (
-                <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em] text-ink">
-                  New
-                </span>
-              )}
-              {template.tier === "luxury" && (
-                <span className="rounded-full border border-gold-soft/60 bg-ink/70 px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em] text-gold-soft backdrop-blur">
-                  Luxury
-                </span>
-              )}
+              <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em] text-ink">
+                New
+              </span>
             </div>
           )}
+          <TemplatePackageBadge
+            tier={template.tier ?? "classic"}
+            className="absolute bottom-3 right-3"
+          />
           <div className="absolute inset-x-0 bottom-0 p-4 text-center">
             <p className="font-display text-[1.35rem] leading-none text-ivory">
               {template.name}

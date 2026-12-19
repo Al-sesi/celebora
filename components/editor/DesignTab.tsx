@@ -6,7 +6,8 @@ import { Icon } from "@/components/ui/Icon";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { Field, Notice, Panel } from "@/components/editor/ui";
 import { uploadOwnerFile } from "@/components/editor/upload";
-import { FONT_PAIRS, FONT_STACKS, getTemplate, resolveColors, type TemplateDef } from "@/lib/templates";
+import { FONT_PAIRS, FONT_STACKS, getTemplate, resolveColors, templateTier, type TemplateDef } from "@/lib/templates";
+import { TemplatePackageBadge } from "@/components/site/TemplatePackageBadge";
 import type { ColorSettings, SiteSettings } from "@/lib/types";
 
 const COLOR_FIELDS: { key: keyof ColorSettings; label: string }[] = [
@@ -92,6 +93,7 @@ export function DesignTab({
               >
                 <div className="relative aspect-[16/10]">
                   <SmartImage src={item.image} alt={item.name} className="h-full w-full" />
+                  <TemplatePackageBadge tier={templateTier(item)} size="xs" className="absolute bottom-1.5 left-1.5" />
                   {active ? (
                     <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-ink text-ivory">
                       <Icon name="check" size={12} />

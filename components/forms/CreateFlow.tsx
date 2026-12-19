@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { TemplatePackageBadge } from "@/components/site/TemplatePackageBadge";
 import { WizardProgress } from "@/components/forms/WizardProgress";
 import {
   CUSTOM_SUB_SLUG,
@@ -35,7 +36,7 @@ import {
   type CreateDraft,
 } from "@/lib/create-flow";
 import { createProjectDraft } from "@/lib/actions/projects";
-import { templatesForOccasion, type TemplateDef } from "@/lib/templates";
+import { templatesForOccasion, templateTier, type TemplateDef } from "@/lib/templates";
 
 type Stage = "occasion" | "design";
 
@@ -478,6 +479,7 @@ export function CreateFlow({
                           Selected
                         </span>
                       ) : null}
+                      <TemplatePackageBadge tier={templateTier(template)} className="absolute bottom-2.5 right-2.5" />
                     </div>
                     <div className="flex flex-1 flex-col p-5">
                       <div className="flex items-baseline justify-between gap-3">
@@ -562,9 +564,10 @@ function DesignConfirmation({
           <Icon name="check-circle" size={13} />
           Selected design
         </p>
-        <p className="mt-1 font-display text-[1.35rem] leading-tight text-ink">
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-[1.35rem] leading-tight text-ink">
           {template.name}
-          <span className="ml-2 font-sans text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted">{template.style}</span>
+          <span className="font-sans text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted">{template.style}</span>
+          <TemplatePackageBadge tier={templateTier(template)} size="xs" />
         </p>
         <p className="mt-1 text-[0.84rem] leading-relaxed text-muted">{description}</p>
       </div>

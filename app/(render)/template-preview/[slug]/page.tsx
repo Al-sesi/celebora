@@ -6,9 +6,11 @@ import { notFound } from "next/navigation";
 import { TemplateSite } from "@/components/templates/TemplateSite";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
+import { TemplatePackageBadge } from "@/components/site/TemplatePackageBadge";
 import { Icon } from "@/components/ui/Icon";
 import { buildDemoSite } from "@/lib/demo";
 import { catalogTemplateDef, getCatalog } from "@/lib/template-catalog";
+import { templateTier } from "@/lib/templates";
 import { getSeoConfig } from "@/lib/seo-server";
 import { breadcrumbJsonLd, seoMetadata } from "@/lib/seo";
 
@@ -69,16 +71,18 @@ async function TemplatePreview({ params }: { params: Promise<{ slug: string }> }
 
       <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/15 bg-ink/90 p-1.5 pl-4 text-ivory shadow-[var(--shadow-lift)] backdrop-blur-xl sm:gap-3">
+          <TemplatePackageBadge tier={templateTier(found)} />
           <span className="hidden text-[0.8rem] sm:inline">
             <span className="font-medium">{def.name}</span>
             <span className="text-ivory/60"> · {def.style}</span>
           </span>
           <Link
             href="/templates"
+            aria-label="All templates"
             className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[0.8rem] text-ivory/85 transition hover:bg-white/10 hover:text-ivory"
           >
             <Icon name="arrow-left" size={14} />
-            Templates
+            <span className="sr-only sm:not-sr-only">Templates</span>
           </Link>
           <Link
             href={`/create?template=${def.slug}`}

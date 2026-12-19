@@ -8,9 +8,11 @@ import { Icon } from "@/components/ui/Icon";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { BrowserFrame } from "@/components/ui/BrowserFrame";
 import { TemplateGrid } from "@/components/site/TemplateGrid";
+import { TemplatePackageBadge } from "@/components/site/TemplatePackageBadge";
 import { requiredPackageNames } from "@/lib/entitlements";
 import { listPackages } from "@/lib/packages-server";
 import { getCatalog, relatedCatalogTemplates, resolvePublicTemplate, toTemplateCard } from "@/lib/template-catalog";
+import { templateTier } from "@/lib/templates";
 import { getSeoConfig } from "@/lib/seo-server";
 import { breadcrumbJsonLd, seoMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -114,13 +116,16 @@ async function TemplateDetail({ params }: { params: Promise<{ slug: string }> })
             {/* Device composition */}
             <div className="relative">
               <BrowserFrame url={`celebora.link/your-celebration`}>
-                <SmartImage
-                  src={template.image}
-                  alt={`${template.name} template`}
-                  className="aspect-[16/11] w-full"
-                  sizes="(max-width: 1024px) 100vw, 55vw"
-                  priority
-                />
+                <div className="relative">
+                  <SmartImage
+                    src={template.image}
+                    alt={`${template.name} template`}
+                    className="aspect-[16/11] w-full"
+                    sizes="(max-width: 1024px) 100vw, 55vw"
+                    priority
+                  />
+                  <TemplatePackageBadge tier={templateTier(template)} className="absolute left-3 top-3" />
+                </div>
               </BrowserFrame>
 
               {/* Phone mockup */}
