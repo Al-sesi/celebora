@@ -1,0 +1,138 @@
+{
+  "brand": "Celebora",
+  "site": "celebora.com.ng",
+  "durations": {
+    "60": {
+      "scenes": [
+        {
+          "id": "s1",
+          "seconds": 9.6,
+          "narration": "Some moments happen only once. Your wedding, your birthday, your graduation. What comes after?"
+        },
+        {
+          "id": "s2",
+          "seconds": 8.25,
+          "narration": "Introducing Celebora. Beautiful celebration websites, one link, memories that last."
+        },
+        {
+          "id": "s3",
+          "seconds": 7.35,
+          "narration": "Choose from beautiful designs for weddings, birthdays, graduations and every occasion."
+        },
+        {
+          "id": "s4",
+          "seconds": 6.95,
+          "narration": "Add your details and photographs, personalise your website, and preview before publishing."
+        },
+        {
+          "id": "s5",
+          "seconds": 6.55,
+          "narration": "Choose your package, complete your payment, publish, and share your special link."
+        },
+        {
+          "id": "s6",
+          "seconds": 6.85,
+          "narration": "Guests can explore the celebration, respond to RSVP, and share photographs."
+        },
+        {
+          "id": "s7",
+          "seconds": 6.55,
+          "narration": "After the celebration, keep adding photographs. The memories live on."
+        },
+        {
+          "id": "s8",
+          "seconds": 7.9,
+          "narration": "Celebora. Create your celebration website today, at celebora dot com dot ng."
+        }
+      ]
+    },
+    "90": {
+      "scenes": [
+        {
+          "id": "s1",
+          "seconds": 13,
+          "narration": "Some moments happen only once. Your wedding day. Your birthday. Your graduation. But what happens when the celebration is over?"
+        },
+        {
+          "id": "s2",
+          "seconds": 10,
+          "narration": "Introducing Celebora. A beautiful way to create personalised celebration websites, and keep your precious memories alive."
+        },
+        {
+          "id": "s3",
+          "seconds": 12,
+          "narration": "Choose from beautiful designs created for different occasions. Weddings, birthdays, graduations, and every special celebration."
+        },
+        {
+          "id": "s4",
+          "seconds": 12,
+          "narration": "Creating your website is simple. Choose your design, add your details and photographs, personalise it, and preview before publishing."
+        },
+        {
+          "id": "s5",
+          "seconds": 10,
+          "narration": "When it's ready, choose your package, complete your payment, publish, and share your special link with friends and family."
+        },
+        {
+          "id": "s6",
+          "seconds": 11,
+          "narration": "Keep everyone connected with one link. Guests can explore the celebration details, respond to RSVP, and share memories together."
+        },
+        {
+          "id": "s7",
+          "seconds": 10,
+          "narration": "Celebora doesn't end when the celebration is over. Keep adding photographs, and revisit the moments that matter."
+        },
+        {
+          "id": "s8",
+          "seconds": 12,
+          "narration": "Your special moments deserve a beautiful place. Create your celebration website today, at celebora dot com dot ng."
+        }
+      ]
+    },
+    "120": {
+      "scenes": [
+        {
+          "id": "s1",
+          "seconds": 16,
+          "narration": "Some moments happen only once. Your wedding day. Your birthday. Your graduation. The moments you share with the people you love. But what happens when the celebration is over?"
+        },
+        {
+          "id": "s2",
+          "seconds": 13,
+          "narration": "Introducing Celebora. A beautiful way to create personalised celebration websites, bring your guests together, and keep your precious memories alive."
+        },
+        {
+          "id": "s3",
+          "seconds": 15,
+          "narration": "Choose from beautiful designs created for different occasions. Whether you're planning a wedding, birthday, graduation, or another special event, there's a design to match your celebration."
+        },
+        {
+          "id": "s4",
+          "seconds": 16,
+          "narration": "Creating your celebration website is simple. Choose your design, add your details and photographs, personalise the experience, and preview your website before publishing."
+        },
+        {
+          "id": "s5",
+          "seconds": 13,
+          "narration": "When your website is ready, choose the package that suits your needs, complete your payment, publish, and share your special link with friends and family."
+        },
+        {
+          "id": "s6",
+          "seconds": 15,
+          "narration": "Keep everyone connected with one beautiful link. Your guests can explore the celebration details, respond where RSVP is available, and share memories together."
+        },
+        {
+          "id": "s7",
+          "seconds": 16,
+          "narration": "But Celebora doesn't end when the celebration is over. Keep adding photographs, collecting memories, and revisiting the moments that matter. Your celebration deserves more than a single day."
+        },
+        {
+          "id": "s8",
+          "seconds": 16,
+          "narration": "Your special moments deserve a beautiful place. Your memories deserve to live on. Create your celebration website today, at celebora dot com dot ng."
+        }
+      ]
+    }
+  }
+}
