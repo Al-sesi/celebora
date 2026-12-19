@@ -47,7 +47,7 @@ See `.env.example` for the full annotated list.
 - `ADMIN_BOOTSTRAP_EMAILS` — comma-separated emails promoted to `super_admin` when no super admin exists yet.
 - `CRON_SECRET` — protects `GET /api/cron/reminders` (`Authorization: Bearer <secret>`).
 - `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` (optional) — real hosting integration for custom domains.
-- `VIDEO_STUDIO_X264_PRESET` (optional, default `superfast`), `VIDEO_STUDIO_RENDER_WORKERS` / `VIDEO_STUDIO_RENDER_THREADS` (optional), `VIDEO_STUDIO_ASSETS_DIR` (optional, overrides `assets/ad`) — Celebora Video Studio render tuning. No third-party video, TTS or AI API keys are needed: the renderer uses the bundled `ffmpeg-static` binary and the narration, music, fonts and captures already in `assets/ad/`.
+- `VIDEO_STUDIO_X264_PRESET` (optional, default `superfast`), `VIDEO_STUDIO_RENDER_WORKERS` / `VIDEO_STUDIO_RENDER_THREADS` (optional), `VIDEO_STUDIO_ASSETS_DIR` (optional, overrides `assets/ad`) — Celebora Video Studio render tuning. No third-party video, TTS or AI API keys are needed: the renderer uses the bundled `ffmpeg-static` binary and the narration, music, fonts and captures already in `assets/ad/`. `ffmpeg-static` is pinned to `5.2.0` (binary release b6.0, FFmpeg 6.0): the later `5.3.0` Linux binary is built without the `drawtext` filter the storyboard relies on, and the graph avoids `text_align` for the same reason.
 
 ## How the pieces fit
 

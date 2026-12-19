@@ -39,8 +39,6 @@ export type TextOverlay = {
   fade?: boolean;
   shadow?: boolean;
   box?: { color: string; border: number };
-  lineSpacing?: number;
-  alignCenter?: boolean;
 };
 
 export type BoxOverlay = {
@@ -590,27 +588,29 @@ export function buildPlan(input: { options: AdOptions; script: AdScript; pricing
     const priceStart = round3(start + NARRATION_LEAD);
     const priceEnd = round3(start + pricingSpan);
 
-    let priceText: string;
     let priceBoxH: number;
     let priceBoxY: number;
-    let priceTextY: number;
-    let lineSpacing: number | undefined;
-    let alignCenter = false;
+    let priceTextY = 0;
+    let priceLines: { id: string; text: string; y: number }[];
     if (wide) {
-      priceText = input.pricing.map((p) => `${p.name} ${p.price}`).join("   ·   ");
+      const text = input.pricing.map((p) => `${p.name} ${p.price}`).join("   ·   ");
       priceBoxH = 106;
       priceBoxY = H - 400;
-      priceTextY = priceBoxY + Math.round((priceBoxH - m.priceSize) / 2) - 4;
+      priceLines = [{ id: "s8-price", text, y: priceBoxY + Math.round((priceBoxH - m.priceSize) / 2) - 4 }];
     } else {
+      // One drawtext per line: text_align only exists in FFmpeg 6.1+, and the
+      // bundled Linux renderer is FFmpeg 6.0.
       const spacing = 12;
       const lineH = Math.round(m.priceSize * 1.2);
       const totalH = input.pricing.length * lineH + (input.pricing.length - 1) * spacing;
-      priceText = input.pricing.map((p) => `${p.name} ${p.price}`).join("\n");
       priceBoxH = totalH + 64;
       priceBoxY = m.captionY - 48 - priceBoxH;
       priceTextY = priceBoxY + 32;
-      lineSpacing = spacing;
-      alignCenter = true;
+      priceLines = input.pricing.map((p, i) => ({
+        id: `s8-price-${i + 1}`,
+        text: `${p.name} ${p.price}`,
+        y: priceTextY + i * (lineH + spacing),
+      }));
     }
     boxes.push(
       { id: "price-box", x: 0, y: priceBoxY, w: W, h: priceBoxH, color: "0x0F0C09@0.86", start: priceStart, end: priceEnd },
@@ -626,20 +626,20 @@ export function buildPlan(input: { options: AdOptions; script: AdScript; pricing
         end: priceEnd,
       },
     );
-    addText({
-      id: "s8-price",
-      text: priceText,
-      font: "title",
-      size: m.priceSize,
-      color: GOLD_PRICE,
-      x: "(w-text_w)/2",
-      y: priceTextY,
-      start: priceStart,
-      end: priceEnd,
-      fade: true,
-      lineSpacing,
-      alignCenter,
-    });
+    for (const line of priceLines) {
+      addText({
+        id: line.id,
+        text: line.text,
+        font: "title",
+        size: m.priceSize,
+        color: GOLD_PRICE,
+        x: "(w-text_w)/2",
+        y: line.y,
+        start: priceStart,
+        end: priceEnd,
+        fade: true,
+      });
+    }
   }
 
   // ---- Captions for every scene --------------------------------------------
@@ -912,8 +912,6 @@ export function buildRenderStages(plan: VideoPlan): RenderStages {
       }
       if (t.shadow) filter += `:shadowcolor=black@0.6:shadowx=0:shadowy=3`;
       if (t.box) filter += `:box=1:boxcolor=${t.box.color}:boxborderw=${t.box.border}`;
-      if (t.lineSpacing != null) filter += `:line_spacing=${t.lineSpacing}`;
-      if (t.alignCenter) filter += `:text_align=center`;
       f.push(`[${cur}]${filter}[stx${k}]`);
       cur = `stx${k}`;
     });
@@ -943,18 +941,21 @@ export function buildRenderStages(plan: VideoPlan): RenderStages {
   plan.narration.forEach((cue, k) => {
     const idx = addFinal(`a/${cue.file}`);
     const delay = Math.round(cue.start * 1000);
-    ff.push(`[${idx}:a]adelay=${delay}:all=1[nar${k}]`);
+    // Narration is mono 24 kHz. Resample, upmix at unity gain and pin the
+    // layouts explicitly: FFmpeg 6.0 cannot negotiate the final mix layout on
+    // its own when mono cues meet the stereo music bed.
+    ff.push(`[${idx}:a]aresample=48000,pan=stereo|c0=c0|c1=c0,adelay=${delay}:all=1[nar${k}]`);
     audioLabels.push(`nar${k}`);
   });
   if (plan.music) {
     const idx = addFinal(`a/${plan.music.file}`);
     ff.push(
-      `[${idx}:a]atrim=0:${D},asetpts=PTS-STARTPTS,volume=${plan.music.volume},afade=t=in:st=0:d=1.2,afade=t=out:st=${round3(D - 2)}:d=2[music]`,
+      `[${idx}:a]aresample=48000,atrim=0:${D},asetpts=PTS-STARTPTS,volume=${plan.music.volume},afade=t=in:st=0:d=1.2,afade=t=out:st=${round3(D - 2)}:d=2[music]`,
     );
     audioLabels.push("music");
   }
   ff.push(
-    `${audioLabels.map((label) => `[${label}]`).join("")}amix=inputs=${audioLabels.length}:duration=longest:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[aout]`,
+    `${audioLabels.map((label) => `[${label}]`).join("")}amix=inputs=${audioLabels.length}:duration=longest:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[aout]`,
   );
 
   return { scenes, final: { inputs: finalInputs, filter: ff.join(";\n") } };

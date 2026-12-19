@@ -285,11 +285,25 @@ describe("plan and filter graph", () => {
   it("stacks the price lines for vertical and square videos", () => {
     for (const aspect of ["9:16", "1:1"] as AdAspect[]) {
       const plan = buildPlan({ options: options({ duration: 60, aspect }), script, pricing: PRICING });
-      const price = plan.texts.find((text) => text.id === "s8-price");
-      expect(price?.text).toBe("Classic ₦19,999\nPremium ₦39,999\nLuxury ₦89,999");
-      expect(price?.alignCenter).toBe(true);
+      const lines = plan.texts.filter((text) => text.id.startsWith("s8-price-"));
+      expect(lines.map((line) => line.text)).toEqual([
+        "Classic ₦19,999",
+        "Premium ₦39,999",
+        "Luxury ₦89,999",
+      ]);
+      for (const [index, line] of lines.entries()) {
+        expect(line.x).toBe("(w-text_w)/2");
+        expect(line.start).toBe(lines[0].start);
+        expect(line.end).toBe(lines[0].end);
+        if (index > 0) expect(line.y).toBeGreaterThan(lines[index - 1].y + line.size);
+      }
       const captionY = plan.texts.find((text) => text.id.startsWith("cap-"))!.y;
-      expect(price!.y + 3 * price!.size < captionY).toBe(true);
+      expect(lines[lines.length - 1].y + lines[lines.length - 1].size < captionY).toBe(true);
+      // The bundled Linux renderer is FFmpeg 6.0, which predates drawtext's
+      // text_align option, so the graph must never rely on it.
+      const priceStage = buildRenderStages(plan).scenes.find((stage) => stage.scene === 8)!;
+      expect(priceStage.filter).not.toContain("text_align");
+      expect(priceStage.filter.match(/drawtext=fontfile=[^;]*?y=/g)?.length).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -417,18 +431,19 @@ describe("plan and filter graph", () => {
       // Final mux: audio-only graph; narration cues are 1-based because the
       // concat list is input 0.
       plan.narration.forEach((cue, k) => {
-        expect(final.filter).toContain(`[${k + 1}:a]adelay=${Math.round(cue.start * 1000)}:all=1[nar${k}]`);
+        expect(final.filter).toContain(
+          `[${k + 1}:a]aresample=48000,pan=stereo|c0=c0|c1=c0,adelay=${Math.round(cue.start * 1000)}:all=1[nar${k}]`,
+        );
       });
       if (plan.music) {
         expect(final.filter).toContain(
-          `[${plan.narration.length + 1}:a]atrim=0:${duration},asetpts=PTS-STARTPTS,volume=${plan.music.volume}`,
+          `[${plan.narration.length + 1}:a]aresample=48000,atrim=0:${duration},asetpts=PTS-STARTPTS,volume=${plan.music.volume}`,
         );
       } else {
         expect(final.inputs.some((input) => input.file.includes("music"))).toBe(false);
       }
       expect(final.filter).toContain(`amix=inputs=${plan.narration.length + (plan.music ? 1 : 0)}`);
-      expect(final.filter).toContain("loudnorm=I=-15:TP=-1.5:LRA=11");
-      expect(final.filter).toContain("[aout]");
+      expect(final.filter).toContain("loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[aout]");
       for (const input of final.inputs) {
         if (input.file.startsWith("a/")) {
           expect(existsSync(path.join(ASSETS, input.file.slice(2))), input.file).toBe(true);
