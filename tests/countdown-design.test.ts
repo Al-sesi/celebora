@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCountdownDesign } from "@/lib/countdown";
+import { buildCountdownDesign, buildCountdownSchedule } from "@/lib/countdown";
 import {
   COUNTDOWN_FORMATS,
   COUNTDOWN_MOTIFS,
@@ -15,15 +15,17 @@ import {
   relativeLuminance,
   slugifyFileName,
 } from "@/lib/countdown-design";
+import { celebrationDateKey, celebrationMs, resolveCountdown } from "@/lib/countdown-schedule";
 import { buildDemoSite } from "@/lib/demo";
-import { formatEventDate } from "@/lib/format";
+import { formatEventDate, formatTimeRange } from "@/lib/format";
 import { TEMPLATES, getTemplate, resolveColors, templateTier } from "@/lib/templates";
 
+// Dates are computed in the celebration timezone (Africa/Lagos) so the suite is
+// independent of the machine timezone running the tests.
 function dayOffset(days: number): string {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + days);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const todayStart = celebrationMs(celebrationDateKey(Date.now()), null);
+  if (todayStart === null) throw new Error("Unable to resolve today's date");
+  return celebrationDateKey(todayStart + days * 86_400_000);
 }
 
 function aureliaData() {
@@ -92,13 +94,14 @@ describe("template motif mapping", () => {
 });
 
 describe("countdownView", () => {
-  const target = new Date(2027, 0, 15, 10, 0, 0).getTime();
+  // 15 January 2027, 10:00 in Africa/Lagos (UTC+1) is 09:00 UTC.
+  const target = Date.UTC(2027, 0, 15, 9, 0, 0);
   const date = "2027-01-15";
   const time = "10:00";
 
-  it("parses the target exactly like the site countdown (local date + start time)", () => {
+  it("parses the target in the celebration timezone (Africa/Lagos), independent of the device clock zone", () => {
     expect(countdownTargetMs(date, time)).toBe(target);
-    expect(countdownTargetMs(date, null)).toBe(new Date(2027, 0, 15, 0, 0, 0).getTime());
+    expect(countdownTargetMs(date, null)).toBe(Date.UTC(2027, 0, 14, 23, 0, 0));
     expect(countdownTargetMs("not-a-date", time)).toBeNull();
     expect(countdownTargetMs("", time)).toBeNull();
   });
@@ -188,7 +191,11 @@ describe("buildCountdownDesign", () => {
   it("builds a complete design for every built-in template from demo content", () => {
     for (const template of TEMPLATES) {
       const data = buildDemoSite(template.slug);
-      const design = buildCountdownDesign(data, template);
+      const now = Date.now();
+      const selection = resolveCountdown(buildCountdownSchedule(data), now);
+      expect(selection.status, template.slug).toBe("event");
+      if (selection.status !== "event") continue;
+      const design = buildCountdownDesign(data, template, now);
       expect(design, template.slug).not.toBeNull();
       if (!design) continue;
       expect(design.templateSlug).toBe(template.slug);
@@ -196,12 +203,16 @@ describe("buildCountdownDesign", () => {
       expect(design.motif).toBe(MOTIF_BY_TEMPLATE[template.slug]);
       expect(design.colors).toEqual(resolveColors(data.settings.colors, template));
       expect(design.dark).toBe(isDarkColor(design.colors.background));
-      expect(design.date).toBe(data.content.date);
-      expect(design.dateText).toBe(formatEventDate(data.content.date));
+      expect(design.date).toBe(selection.event.date);
+      expect(design.time).toBe(selection.event.startTime);
+      expect(design.eventName).toBe(selection.event.name);
+      expect(design.timeText).toBe(formatTimeRange(selection.event.startTime, selection.event.endTime));
+      expect(design.dateText).toBe(formatEventDate(selection.event.date));
       expect(design.dateText.length).toBeGreaterThan(0);
       expect(design.names.primary.length).toBeGreaterThan(0);
       expect(design.tagline).toBe(data.content.tagline.trim());
       expect(design.eyebrow).toBe((data.occasionName ?? "").trim());
+      expect(design.venue).toBe(selection.event.venue);
       expect(design.venue.length).toBeGreaterThan(0);
       expect(design.photoUrl.length).toBeGreaterThan(0);
       expect(design.monogram.length).toBeGreaterThan(0);
@@ -288,13 +299,23 @@ describe("buildCountdownDesign", () => {
     expect(design).not.toBeNull();
     expect(design?.date).toBe(dayOffset(12));
     expect(design?.time).toBe("14:30");
+    expect(design?.timeText).toBe("2:30 PM");
+    expect(design?.eventName).toBe("Main ceremony");
     expect(design?.venue).toBe("City Hall, 5 Main St");
 
-    // An event happening today still counts down until its start time.
+    // An event happening today still counts down until its start time, then reads as live.
     data.events = [{ ...data.events[1], id: "today", event_date: dayOffset(0), venue: "", address: "" }];
-    const today = buildCountdownDesign(data, template);
+    const morning = celebrationMs(dayOffset(0), "09:00");
+    const evening = celebrationMs(dayOffset(0), "20:00");
+    expect(morning).not.toBeNull();
+    expect(evening).not.toBeNull();
+    const today = buildCountdownDesign(data, template, morning ?? 0);
     expect(today?.date).toBe(dayOffset(0));
     expect(today?.time).toBe("14:30");
+    expect(today?.eventName).toBe("Main ceremony");
+    const live = buildCountdownDesign(data, template, evening ?? 0);
+    expect(live?.date).toBe(dayOffset(0));
+    expect(live?.eventName).toBe("Main ceremony");
   });
 
   it("builds graceful venue lines without inventing or duplicating details", () => {

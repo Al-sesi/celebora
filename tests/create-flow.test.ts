@@ -36,6 +36,8 @@ describe("celebration choices", () => {
       "Birthday",
       "Anniversary",
       "Graduation",
+      "Academic Events",
+      "Student Events",
       "Naming Ceremony",
       "Engagement",
       "Baby Dedication",
@@ -121,6 +123,11 @@ describe("resolveOccasionParam", () => {
     expect(resolveOccasionParam("corporate")).toEqual({ choiceId: "corporate-event", sub: null });
     expect(resolveOccasionParam("custom")).toEqual({ choiceId: "other", sub: "custom" });
     expect(resolveOccasionParam(" WEDDING ")).toEqual({ choiceId: "wedding", sub: null });
+    expect(resolveOccasionParam("academic-events")).toEqual({ choiceId: "academic-event", sub: null });
+    expect(resolveOccasionParam("student-events")).toEqual({ choiceId: "student-event", sub: null });
+    expect(resolveOccasionParam("matriculation")).toEqual({ choiceId: "academic-event", sub: "matriculation" });
+    expect(resolveOccasionParam("student-award-night")).toEqual({ choiceId: "student-event", sub: "student-award-night" });
+    expect(resolveOccasionParam("graduation")).toEqual({ choiceId: "graduation", sub: null });
   });
 
   it("returns null for empty or unknown values", () => {

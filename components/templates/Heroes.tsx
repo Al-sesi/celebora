@@ -4,6 +4,7 @@ import { SIGNATURE_HEROES } from "./HeroesSignature";
 import { LUXE_HEROES } from "./HeroesLuxe";
 import { FAMILY_HEROES } from "./HeroesFamily";
 import { MILESTONE_HEROES } from "./HeroesMilestones";
+import { CAMPUS_HEROES } from "./HeroesCampus";
 import {
   Anchors,
   Cover,
@@ -904,6 +905,7 @@ const HEROES: Record<TemplateDef["hero"], (props: HeroProps) => ReactNode> = {
   ...LUXE_HEROES,
   ...FAMILY_HEROES,
   ...MILESTONE_HEROES,
+  ...CAMPUS_HEROES,
 };
 
 export function Hero(props: HeroProps) {

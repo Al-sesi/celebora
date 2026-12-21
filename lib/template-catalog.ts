@@ -25,10 +25,12 @@ const FEATURED_SLUGS = [
   // Occasion-collection flagships so every celebration has featured designs.
   "reverie", "gilded", "oriki", "evermore", "jubilee", "scholar", "sanctuary", "barakah",
   "accolade", "launchpad", "emeritus", "homecoming", "hearth", "praise", "remembrance", "canvas",
+  "quadrangle", "keynote", "chancellor", "rally", "jolt", "limelight",
 ];
 const POPULAR_SLUGS = [
   "aurelia", "adaeze", "rosalie", "fete", "zuri", "soleil", "nocturne", "celeste",
   "laurel", "meridian", "reverie", "gilded", "oriki", "scholar", "evermore", "accolade",
+  "quadrangle", "archway", "keynote", "guild", "rally", "jolt",
 ];
 
 function codeEntry(t: TemplateDef, sortOrder: number): CatalogTemplate {
@@ -49,7 +51,9 @@ function codeFallback(includeInactive: boolean): CatalogTemplate[] {
 
 function toCategories(value: unknown): OccasionCategorySlug[] | null {
   if (!Array.isArray(value)) return null;
-  const valid: OccasionCategorySlug[] = ["weddings", "birthdays", "family", "education", "corporate", "other"];
+  const valid: OccasionCategorySlug[] = [
+    "weddings", "birthdays", "family", "education", "academic-events", "student-events", "corporate", "other",
+  ];
   const list = value.map((v) => String(v)).filter((v): v is OccasionCategorySlug => valid.includes(v as OccasionCategorySlug));
   return list.length > 0 ? list : null;
 }

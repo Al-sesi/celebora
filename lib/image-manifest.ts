@@ -141,4 +141,27 @@ export const IMAGE_MANIFEST: Record<string, string> = {
   "a product launch event with a glowing presentation screen on a dark stage, modern audience, photorealistic photography, vertical composition::portrait_4_3": "/images/b4c9997051c97767.webp",
   "a modern company launch party with neon accents and guests networking, energetic, photorealistic photography, vertical composition::portrait_4_3": "/images/6f3d4e3294a2ed38.webp",
   "a gospel choir singing in a warmly lit church, joyful thanksgiving celebration, photorealistic photography, vertical composition::portrait_4_3": "/images/b3bf424db58f7116.webp",
+
+  /* Occasion-specific collection: academic & student events — covers */
+  "a collegiate heritage academic event website preview, ivy green parchment and antique gold palette with a shield crest and stately serif typography on a screen::portrait_16_9": "/images/f9d2e9f071083e4f.webp",
+  "a campus classic academic event website preview, sandstone navy and warm cream palette with a tall stone archway framing the cover photograph and structured serif typography on a screen::portrait_16_9": "/images/3ca60791ec12d639.webp",
+  "a symposium modern academic conference website preview, deep burgundy and warm cream editorial grid with speaker profile cards and bold serif masthead typography on a screen::portrait_16_9": "/images/1519f220728acb67.webp",
+  "a research editorial academic event website preview, deep teal sand and off-white palette with journal-style abstract panels and a structured poster grid layout on a screen::portrait_16_9": "/images/02e51f2fdd0b6f45.webp",
+  "an institutional luxury academic awards website preview, oxblood wine and burnished gold palette with a regal crest medallion and ceremonial serif typography on a screen::portrait_16_9": "/images/d3fd940b4e3d671a.webp",
+  "a youthful campus spirit student event website preview, crimson and sunshine yellow on cream with bold diagonal banners and energetic display typography on a screen::portrait_16_9": "/images/5736aba9419b1850.webp",
+  "a modern student association website preview, deep violet and royal blue palette with a clean badge emblem and structured cards in confident sans-serif typography on a screen::portrait_16_9": "/images/95e55632bd79d297.webp",
+  "a neo campus student award night website preview, electric violet neon coral and soft lavender palette with sticker badges and playful outlined cards on a screen::portrait_16_9": "/images/d645040d2891d559.webp",
+  "a sunset social student event website preview, midnight plum blending into coral and magenta glow with layered photo panels and warm gradient typography on a screen::portrait_16_9": "/images/9d4197879859ce23.webp",
+  "a stage luxe student award night website preview, near-black stage with electric gold spotlight beams and a trophy medallion in cinematic typography on a screen::portrait_16_9": "/images/5937cbf95dc0b226.webp",
+
+  /* Occasion-specific collection: academic & student events — photographs */
+  "a university matriculation ceremony in a grand historic hall, students in black academic gowns and caps standing in rows, warm golden light, photorealistic photography, vertical composition::portrait_4_3": "/images/1cf57a5211e39eef.webp",
+  "a keynote lecture at an academic conference, professor speaking at a wooden lectern before a seated audience in a university auditorium, warm stage lighting, photorealistic photography, vertical composition::portrait_4_3": "/images/f38f454e82bf0bf9.webp",
+  "university researchers presenting posters at an academic research exhibition in a bright modern hall, colleagues discussing, photorealistic photography, vertical composition::portrait_4_3": "/images/e149476bf44bed26.webp",
+  "an academic excellence awards ceremony in a university hall, a dean presenting a framed certificate to a smiling scholar on stage, warm golden light, photorealistic photography, vertical composition::portrait_4_3": "/images/10021281d33da749.webp",
+  "the stone archway and ivy-covered facade of a historic university building in golden afternoon light, photorealistic photography, vertical composition::portrait_4_3": "/images/e6feaa599ce429c0.webp",
+  "a lively campus cultural night celebration, students in colourful Nigerian attire dancing under warm string lights, joyful, photorealistic photography, vertical composition::portrait_4_3": "/images/90225596c622c9c9.webp",
+  "a student awards night on a campus stage, golden confetti falling as a smiling student receives a trophy, spotlights, photorealistic photography, vertical composition::portrait_4_3": "/images/0369948da090c936.webp",
+  "a lively campus social night with students mingling, warm string lights and a live band on an outdoor lawn, photorealistic photography, vertical composition::portrait_4_3": "/images/f77b50965057cc45.webp",
+  "student association executives in matching branded shirts at an inauguration ceremony on campus, proud and smiling, photorealistic photography, vertical composition::portrait_4_3": "/images/6e0e3567bb358c57.webp",
 };

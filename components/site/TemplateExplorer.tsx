@@ -14,6 +14,7 @@ export type CelebrationFilter = {
 };
 
 type Collection = "all" | "featured" | "new" | "popular" | "luxury";
+type PackageFilter = "all" | "classic" | "premium" | "luxury";
 
 const COLLECTIONS: { id: Collection; label: string }[] = [
   { id: "all", label: "All designs" },
@@ -22,6 +23,17 @@ const COLLECTIONS: { id: Collection; label: string }[] = [
   { id: "popular", label: "Popular" },
   { id: "luxury", label: "Luxury collection" },
 ];
+
+const PACKAGES: { id: PackageFilter; label: string }[] = [
+  { id: "all", label: "All packages" },
+  { id: "classic", label: "Classic" },
+  { id: "premium", label: "Premium" },
+  { id: "luxury", label: "Luxury" },
+];
+
+function tierOf(item: Template): Exclude<PackageFilter, "all"> {
+  return item.tier === "premium" || item.tier === "luxury" ? item.tier : "classic";
+}
 
 function matchesCollection(item: Template, collection: Collection): boolean {
   if (collection === "featured") return Boolean(item.featured);
@@ -48,6 +60,7 @@ export function TemplateExplorer({
   celebrations: CelebrationFilter[];
 }) {
   const [collection, setCollection] = useState<Collection>("all");
+  const [pkg, setPkg] = useState<PackageFilter>("all");
   const [active, setActive] = useState<string>("all");
   const [query, setQuery] = useState("");
 
@@ -69,6 +82,17 @@ export function TemplateExplorer({
     return counts;
   }, [items]);
 
+  const packageCounts = useMemo(() => {
+    const counts: Record<PackageFilter, number> = { all: 0, classic: 0, premium: 0, luxury: 0 };
+    for (const item of items) {
+      if (!matchesCollection(item, collection)) continue;
+      if (active !== "all" && occasionRank(item, active) === 0) continue;
+      counts.all += 1;
+      counts[tierOf(item)] += 1;
+    }
+    return counts;
+  }, [active, collection, items]);
+
   const term = query.trim().toLowerCase();
 
   const shown = useMemo(() => {
@@ -76,6 +100,7 @@ export function TemplateExplorer({
     const rows: { item: Template; rank: number; order: number }[] = [];
     items.forEach((item, order) => {
       if (!matchesCollection(item, collection)) return;
+      if (pkg !== "all" && tierOf(item) !== pkg) return;
       let rank = 0;
       if (celebration) {
         rank = occasionRank(item, celebration.id);
@@ -93,20 +118,24 @@ export function TemplateExplorer({
     });
     if (active === "all") return rows.map((row) => row.item);
     return rows.sort((a, b) => b.rank - a.rank || a.order - b.order).map((row) => row.item);
-  }, [active, celebrations, collection, items, term]);
+  }, [active, celebrations, collection, items, pkg, term]);
 
   const current = active === "all" ? null : celebrations.find((c) => c.id === active) ?? null;
+  const packageLabel = pkg === "all" ? "" : `${PACKAGES.find((p) => p.id === pkg)?.label ?? pkg} package`;
 
   const summary = current
-    ? `${shown.length} ${shown.length === 1 ? "design" : "designs"} for ${current.label}${term ? ` matching “${query.trim()}”` : ""} — ${current.description}`
+    ? `${shown.length} ${shown.length === 1 ? "design" : "designs"} for ${current.label}${packageLabel ? ` · ${packageLabel}` : ""}${term ? ` matching “${query.trim()}”` : ""} — ${current.description}`
     : term
-      ? `${shown.length} ${shown.length === 1 ? "design" : "designs"} matching “${query.trim()}”.`
-      : `Showing all ${shown.length} designs.`;
+      ? `${shown.length} ${shown.length === 1 ? "design" : "designs"}${packageLabel ? ` · ${packageLabel}` : ""} matching “${query.trim()}”.`
+      : packageLabel
+        ? `Showing ${shown.length} ${packageLabel} ${shown.length === 1 ? "design" : "designs"}.`
+        : `Showing all ${shown.length} designs.`;
 
-  const hasFilters = active !== "all" || collection !== "all" || term.length > 0;
+  const hasFilters = active !== "all" || collection !== "all" || pkg !== "all" || term.length > 0;
   const clearAll = () => {
     setActive("all");
     setCollection("all");
+    setPkg("all");
     setQuery("");
   };
 
@@ -169,6 +198,21 @@ export function TemplateExplorer({
               count={occasionCounts[celebration.id] ?? 0}
               selected={active === celebration.id}
               onClick={() => setActive(celebration.id)}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-5 border-t border-line pt-5">
+        <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-muted">Filter by package</p>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filter designs by package">
+          {PACKAGES.map((option) => (
+            <FilterChip
+              key={option.id}
+              label={option.label}
+              count={packageCounts[option.id]}
+              selected={pkg === option.id}
+              onClick={() => setPkg(option.id)}
             />
           ))}
         </div>

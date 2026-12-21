@@ -1,13 +1,13 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { localImageSrcSet } from "@/components/ui/SmartImage";
-import type { CountdownDesign } from "@/lib/countdown-design";
+import { buildCountdownSchedule, type CountdownBrief } from "@/lib/countdown";
+import { resolveCountdown, currentTimeMs } from "@/lib/countdown-schedule";
 import { formatEventDateShort, formatTimeRange, isPastDate } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import type { ResolvedSection } from "@/lib/sections";
-import type { ProjectEvent, SiteRenderData } from "@/lib/types";
-import { Countdown } from "./Countdown";
-import { CountdownDownload } from "./CountdownDownload";
+import type { SiteRenderData } from "@/lib/types";
+import { CountdownLive } from "./CountdownLive";
 import { Gallery } from "./Gallery";
 import { GalleryLockForm } from "./AccessForms";
 import { RsvpForm } from "./RsvpForm";
@@ -18,7 +18,8 @@ type SectionProps = {
   data: SiteRenderData;
   ornate: boolean;
   index: number;
-  countdown?: CountdownDesign | null;
+  countdown?: CountdownBrief | null;
+  countdownDownload?: boolean;
 };
 
 function Heading({
@@ -88,11 +89,10 @@ function mapsHref(venueName?: string | null, venueAddress?: string | null): stri
   return query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : "";
 }
 
-function nextUpcomingEvent(events: ProjectEvent[]): ProjectEvent | null {
-  for (const event of events) {
-    if (!isPastDate(event.event_date)) return event;
-  }
-  return null;
+/** The event that is currently active (next upcoming or in progress) according to the shared schedule. */
+function activeScheduleEvent(data: SiteRenderData) {
+  const selection = resolveCountdown(buildCountdownSchedule(data), Date.now());
+  return selection.status === "event" ? selection.event : null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -225,16 +225,12 @@ function StorySection({ data, section, ornate, index }: SectionProps) {
 /* ------------------------------------------------------------------ */
 /* Countdown                                                           */
 /* ------------------------------------------------------------------ */
-function CountdownSection({ data, section, ornate, index, countdown }: SectionProps) {
-  const upcoming = nextUpcomingEvent(data.events);
-  const date = upcoming?.event_date || data.content.date;
-  if (!date || isPastDate(date)) return null;
-  const time = upcoming?.start_time || null;
+function CountdownSection({ section, ornate, index, countdown, countdownDownload }: SectionProps) {
+  if (!countdown) return null;
   return (
     <Shell className="max-w-3xl">
-      <Heading title={section.title} eyebrow={upcoming?.name || undefined} ornate={ornate} index={index} />
-      <Countdown date={date} time={time} label={upcoming?.name ? `Counting down to ${upcoming.name}` : "Counting down to the celebration"} />
-      {countdown && <CountdownDownload design={countdown} />}
+      <Heading title={section.title} ornate={ornate} index={index} />
+      <CountdownLive brief={countdown} allowDownload={Boolean(countdownDownload)} initialNow={currentTimeMs()} />
     </Shell>
   );
 }
@@ -434,9 +430,9 @@ function PinGlyph() {
 /* ------------------------------------------------------------------ */
 function VenueSection({ data, section, ornate, index }: SectionProps) {
   const c = data.content;
-  const upcoming = nextUpcomingEvent(data.events);
+  const upcoming = activeScheduleEvent(data);
   const venueName = c.venueName.trim() || upcoming?.venue?.trim() || "";
-  const venueAddress = c.venueAddress.trim() || upcoming?.address?.trim() || "";
+  const venueAddress = c.venueAddress.trim() || "";
   if (!venueName && !venueAddress) return null;
   const href = c.venueUrl.trim() || mapsHref(venueName, venueAddress);
   return (
@@ -742,7 +738,7 @@ function CustomSection({ section, ornate, index }: SectionProps) {
 /** Mirrors each renderer's early return so a section without content leaves no empty band. */
 export function sectionHasContent(section: ResolvedSection, data: SiteRenderData): boolean {
   const c = data.content;
-  const upcoming = nextUpcomingEvent(data.events);
+  const upcoming = activeScheduleEvent(data);
   switch (section.builtin) {
     case "intro":
       return [
@@ -761,13 +757,13 @@ export function sectionHasContent(section: ResolvedSection, data: SiteRenderData
     case "story":
       return hasText(c.story);
     case "countdown": {
-      const date = upcoming?.event_date || c.date;
-      return Boolean(date) && !isPastDate(date);
+      const selection = resolveCountdown(buildCountdownSchedule(data), Date.now());
+      return selection.status !== "none";
     }
     case "events":
       return data.events.length > 0 || Boolean(c.date);
     case "venue":
-      return Boolean(c.venueName.trim() || upcoming?.venue?.trim() || c.venueAddress.trim() || upcoming?.address?.trim());
+      return Boolean(c.venueName.trim() || upcoming?.venue?.trim() || c.venueAddress.trim());
     case "dresscode":
       return Boolean(c.dressCode.trim()) || data.events.some((event) => Boolean(event.dress_code?.trim()));
     case "message":

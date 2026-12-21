@@ -251,6 +251,7 @@
 .reveal.is-visible {
   opacity: 1;
   transform: none;
+  will-change: auto;
 }
 .reveal-delay-1 {
   transition-delay: 0.08s;
@@ -299,6 +300,7 @@
     opacity: 1;
     transform: none;
     transition: none;
+    will-change: auto;
   }
   *,
   *::before,

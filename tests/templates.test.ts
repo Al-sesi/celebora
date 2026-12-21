@@ -21,6 +21,7 @@ const HERO_FILES = [
   "components/templates/HeroesLuxe.tsx",
   "components/templates/HeroesFamily.tsx",
   "components/templates/HeroesMilestones.tsx",
+  "components/templates/HeroesCampus.tsx",
 ];
 
 const ORIGINAL_SLUGS = [
@@ -154,6 +155,37 @@ describe("template library", () => {
     expect(versatile.length).toBeGreaterThanOrEqual(1);
     for (const template of versatile) {
       for (const id of CELEBRATION_IDS) expect(isDedicatedTo(template, id)).toBe(false);
+    }
+  });
+
+  it("offers distinct academic and student collections without touching graduation", () => {
+    const academic = TEMPLATES.filter((t) => isDedicatedTo(t, "academic-event"));
+    const student = TEMPLATES.filter((t) => isDedicatedTo(t, "student-event"));
+    expect(academic.length).toBeGreaterThanOrEqual(5);
+    expect(student.length).toBeGreaterThanOrEqual(5);
+    expect(new Set([...academic, ...student].map((t) => t.slug)).size).toBe(academic.length + student.length);
+    expect(new Set([...academic, ...student].map((t) => t.hero)).size).toBe(academic.length + student.length);
+    expect(new Set([...academic, ...student].map((t) => t.name)).size).toBe(academic.length + student.length);
+    for (const template of academic) expect(template.categories).toContain("academic-events");
+    for (const template of student) expect(template.categories).toContain("student-events");
+    expect(new Set(academic.map((t) => t.demoOccasion)).size).toBe(academic.length);
+    expect(new Set(student.map((t) => t.demoOccasion)).size).toBe(student.length);
+
+    const tiers = new Set([...academic, ...student].map((t) => templateTier(t)));
+    expect(tiers).toEqual(new Set(["classic", "premium", "luxury"]));
+    expect(templateTier(TEMPLATES.find((t) => t.slug === "chancellor"))).toBe("luxury");
+    expect(templateTier(TEMPLATES.find((t) => t.slug === "limelight"))).toBe("luxury");
+
+    for (const id of ["graduation", "academic-event", "student-event"]) {
+      for (const template of TEMPLATES.filter((t) => isDedicatedTo(t, id))) {
+        expect(isDedicatedTo(template, id === "graduation" ? "academic-event" : "graduation")).toBe(false);
+      }
+    }
+    const graduationSlugs = TEMPLATES.filter((t) => isDedicatedTo(t, "graduation")).map((t) => t.slug);
+    for (const slug of ["laurel", "gazette", "scholar", "honours"]) expect(graduationSlugs).toContain(slug);
+    for (const template of [...academic, ...student]) {
+      expect(graduationSlugs).not.toContain(template.slug);
+      expect(template.categories).not.toContain("education");
     }
   });
 });

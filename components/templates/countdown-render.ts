@@ -887,14 +887,19 @@ function layoutHeadline(ctx: CanvasRenderingContext2D, view: CountdownView, m: M
   return { kind: "counting", number, words, numSize, wordSize, wordTrack: parts.track, gap: parts.gap, width, height };
 }
 
-type DetailsLayout = {
-  h: number;
-  dateLabelY: number;
-  dateValueY: number;
-  dateValueSize: number;
-  dateText: string;
-  venue: null | { labelY: number; firstLineY: number; lines: string[]; size: number; lineH: number };
+type DetailsRow = {
+  label: string;
+  labelY: number;
+  lines: string[];
+  size: number;
+  lineH: number;
+  firstLineY: number;
+  weight: number;
+  family: "display" | "body";
+  alpha: number;
 };
+
+type DetailsLayout = { h: number; rows: DetailsRow[] };
 
 function layoutDetails(
   ctx: CanvasRenderingContext2D,
@@ -903,46 +908,75 @@ function layoutDetails(
   fonts: CountdownFontStacks,
   maxWidth: number,
 ): DetailsLayout {
-  let dateSize = m.dateSize;
-  let dateText = design.dateText;
-  setFont(ctx, 400, dateSize, fonts.display);
-  const dateWidth = ctx.measureText(dateText).width;
-  if (dateWidth > maxWidth) {
-    dateSize *= Math.max(0.6, maxWidth / dateWidth);
-    setFont(ctx, 400, dateSize, fonts.display);
-    dateText = ellipsizeToWidth(ctx, dateText, maxWidth);
-  }
   const labelH = m.labelSize * 1.15;
   const labelGap = m.labelSize * 0.42;
-  const dateValueH = dateSize * 1.2;
-  const dateLabelY = labelH / 2;
-  const dateValueY = labelH + labelGap + dateValueH / 2;
-  let h = labelH + labelGap + dateValueH;
-  let venue: DetailsLayout["venue"] = null;
-  if (design.venue) {
-    const wrapped = layoutWrapped(ctx, design.venue, {
-      maxWidth,
-      maxLines: 2,
-      maxSize: m.venueSize,
-      minSize: Math.max(18, m.venueSize * 0.72),
-      weight: 500,
-      family: fonts.body,
-      lineFactor: 1.34,
+  const rowGap = m.labelSize * 0.95;
+  const rows: DetailsRow[] = [];
+  let h = 0;
+
+  const pushRow = (opts: {
+    label: string;
+    text: string;
+    maxSize: number;
+    minSize: number;
+    weight: number;
+    family: "display" | "body";
+    alpha: number;
+    wrap: boolean;
+  }) => {
+    const text = opts.text.trim();
+    if (!text) return;
+    if (h > 0) h += rowGap;
+    const labelY = h + labelH / 2;
+    h += labelH + labelGap;
+    let lines: string[];
+    let size: number;
+    let lineH: number;
+    if (opts.wrap) {
+      const wrapped = layoutWrapped(ctx, text, {
+        maxWidth,
+        maxLines: 2,
+        maxSize: opts.maxSize,
+        minSize: opts.minSize,
+        weight: opts.weight,
+        family: fonts[opts.family],
+        lineFactor: 1.34,
+      });
+      lines = wrapped.lines;
+      size = wrapped.size;
+      lineH = wrapped.lineH;
+    } else {
+      size = opts.maxSize;
+      setFont(ctx, opts.weight, size, fonts[opts.family]);
+      const measured = ctx.measureText(text).width;
+      if (measured > maxWidth) size *= Math.max(0.6, maxWidth / measured);
+      setFont(ctx, opts.weight, size, fonts[opts.family]);
+      lines = [measured > maxWidth ? ellipsizeToWidth(ctx, text, maxWidth) : text];
+      lineH = size * 1.2;
+    }
+    const firstLineY = h + lineH / 2;
+    h += lineH * lines.length;
+    rows.push({
+      label: opts.label,
+      labelY,
+      lines,
+      size,
+      lineH,
+      firstLineY,
+      weight: opts.weight,
+      family: opts.family,
+      alpha: opts.alpha,
     });
-    const venueTop = h + m.venueSize * 0.62;
-    venue = {
-      labelY: venueTop + labelH / 2,
-      firstLineY: venueTop + labelH + labelGap + wrapped.lineH / 2,
-      lines: wrapped.lines,
-      size: wrapped.size,
-      lineH: wrapped.lineH,
-    };
-    h = venueTop + labelH + labelGap + wrapped.height;
-  }
-  return { h, dateLabelY, dateValueY, dateValueSize: dateSize, dateText, venue };
+  };
+
+  pushRow({ label: "DATE", text: design.dateText, maxSize: m.dateSize, minSize: Math.max(18, m.dateSize * 0.6), weight: 400, family: "display", alpha: 1, wrap: false });
+  pushRow({ label: "TIME", text: design.timeText, maxSize: m.dateSize * 0.72, minSize: Math.max(16, m.dateSize * 0.5), weight: 500, family: "display", alpha: 0.92, wrap: false });
+  pushRow({ label: "VENUE", text: design.venue, maxSize: m.venueSize, minSize: Math.max(18, m.venueSize * 0.72), weight: 500, family: "body", alpha: 0.86, wrap: true });
+
+  return { h, rows };
 }
 
-type BlockId = "top" | "eyebrow" | "names" | "tagline" | "divider" | "photo" | "headline" | "tiles" | "details" | "end";
+type BlockId = "top" | "eyebrow" | "names" | "tagline" | "divider" | "photo" | "event" | "headline" | "tiles" | "details" | "end";
 
 type CountdownLayout = {
   W: number;
@@ -955,6 +989,7 @@ type CountdownLayout = {
   names: NamesLayout;
   eyebrow: { text: string; size: number; tracking: number } | null;
   tagline: WrappedText | null;
+  eventTitle: WrappedText | null;
   headline: HeadlineLayout;
   tiles: CountdownTile[] | null;
   tilesW: number;
@@ -984,6 +1019,7 @@ function computeLayout(
     names: NamesLayout;
     eyebrow: { text: string; size: number; tracking: number } | null;
     tagline: WrappedText | null;
+    eventTitle: WrappedText | null;
     headline: HeadlineLayout;
     tiles: CountdownTile[] | null;
     tilesW: number;
@@ -1033,6 +1069,20 @@ function computeLayout(
     items.push({ id: "divider", h: m.dividerH });
     items.push({ id: "photo", h: m.photo + 2 * (m.ringGap + m.ringW + m.photoExtra) });
 
+    let eventTitle: WrappedText | null = null;
+    if (design.eventName) {
+      eventTitle = layoutWrapped(ctx, design.eventName, {
+        maxWidth: maxW * 0.9,
+        maxLines: 2,
+        maxSize: m.taglineMax * 1.08,
+        minSize: Math.max(20, m.taglineMin * 0.84),
+        weight: 400,
+        family: fonts.display,
+        lineFactor: 1.16,
+      });
+      items.push({ id: "event", h: eventTitle.height });
+    }
+
     const headline = layoutHeadline(ctx, view, m, fonts, maxW);
     items.push({ id: "headline", h: headline.height });
 
@@ -1049,7 +1099,7 @@ function computeLayout(
     items.push({ id: "details", h: details.h });
     items.push({ id: "end", h: m.endH });
     const totalH = items.reduce((sum, it) => sum + it.h, 0);
-    return { m, items, totalH, names, eyebrow, tagline, headline, tiles, tilesW, details };
+    return { m, items, totalH, names, eyebrow, tagline, eventTitle, headline, tiles, tilesW, details };
   };
 
   const padTop = base.padTop + insets.top;
@@ -1102,6 +1152,7 @@ function computeLayout(
     names: draft.names,
     eyebrow: draft.eyebrow,
     tagline: draft.tagline,
+    eventTitle: draft.eventTitle,
     headline: draft.headline,
     tiles: draft.tiles,
     tilesW: draft.tilesW,
@@ -2698,6 +2749,15 @@ function drawBlock(scene: Scene, block: { id: BlockId; y: number; h: number }) {
       drawMedallion(scene);
       break;
 
+    case "event": {
+      const e = layout.eventTitle;
+      if (!e) break;
+      setFont(ctx, 400, e.size, fonts.display);
+      ctx.fillStyle = css(pal.accent, 0.96);
+      e.lines.forEach((line, i) => drawCentered(ctx, line, cx, block.y + (i + 0.5) * e.lineH));
+      break;
+    }
+
     case "headline": {
       const h = layout.headline;
       if (h.kind === "begun") {
@@ -2755,19 +2815,13 @@ function drawBlock(scene: Scene, block: { id: BlockId; y: number; h: number }) {
     case "details": {
       const d = layout.details;
       const top = block.y;
-      setFont(ctx, 700, m.labelSize, fonts.body);
-      ctx.fillStyle = css(pal.accent, 0.95);
-      drawTracked(ctx, "DATE", cx, top + d.dateLabelY, m.labelSize * 0.34, "center");
-      setFont(ctx, 400, d.dateValueSize, fonts.display);
-      ctx.fillStyle = css(pal.ink);
-      drawCentered(ctx, d.dateText, cx, top + d.dateValueY);
-      if (d.venue) {
+      for (const row of d.rows) {
         setFont(ctx, 700, m.labelSize, fonts.body);
         ctx.fillStyle = css(pal.accent, 0.95);
-        drawTracked(ctx, "VENUE", cx, top + d.venue.labelY, m.labelSize * 0.34, "center");
-        setFont(ctx, 500, d.venue.size, fonts.body);
-        ctx.fillStyle = css(pal.ink, 0.86);
-        d.venue.lines.forEach((line, i) => drawCentered(ctx, line, cx, top + d.venue!.firstLineY + i * d.venue!.lineH));
+        drawTracked(ctx, row.label, cx, top + row.labelY, m.labelSize * 0.34, "center");
+        setFont(ctx, row.weight, row.size, row.family === "display" ? fonts.display : fonts.body);
+        ctx.fillStyle = css(pal.ink, row.alpha);
+        row.lines.forEach((line, i) => drawCentered(ctx, line, cx, top + row.firstLineY + i * row.lineH));
       }
       break;
     }
@@ -2844,7 +2898,9 @@ export async function renderCountdownCanvas(opts: {
   const sample = [
     design.names.primary,
     design.names.secondary,
+    design.eventName,
     design.dateText,
+    design.timeText,
     design.venue,
     design.tagline,
     design.eyebrow,

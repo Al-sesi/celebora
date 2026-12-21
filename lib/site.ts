@@ -133,6 +133,24 @@ export const occasions: Occasion[] = [
     ),
   },
   {
+    slug: "academic-events",
+    title: "Academic Events",
+    blurb: "Matriculation, conferences, symposiums and institutional milestones.",
+    image: celebrationImage(
+      "a keynote lecture at an academic conference, professor speaking at a wooden lectern before a seated audience in a university auditorium, warm stage lighting, photorealistic photography, vertical composition",
+      "portrait_4_3",
+    ),
+  },
+  {
+    slug: "student-events",
+    title: "Student Events",
+    blurb: "Award nights, association dinners, cultural nights and campus socials.",
+    image: celebrationImage(
+      "a lively campus cultural night celebration, students in colourful Nigerian attire dancing under warm string lights, joyful, photorealistic photography, vertical composition",
+      "portrait_4_3",
+    ),
+  },
+  {
     slug: "anniversaries",
     title: "Anniversaries",
     blurb: "A story that keeps growing.",
@@ -638,6 +656,8 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
       { label: "Birthdays", href: "/occasions#birthdays" },
       { label: "Naming Ceremonies", href: "/occasions#naming-ceremonies" },
       { label: "Graduations", href: "/occasions#graduations" },
+      { label: "Academic Events", href: "/occasions#academic-events" },
+      { label: "Student Events", href: "/occasions#student-events" },
       { label: "Corporate Events", href: "/occasions#corporate-events" },
     ],
   },

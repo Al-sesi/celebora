@@ -16,7 +16,7 @@ import { DraftExpiryNotice } from "@/components/ui/DraftExpiry";
 import type { EditorEvent, EditorProject } from "@/components/editor/types";
 import { saveEvents, saveProject } from "@/lib/actions/projects";
 import { PUBLISH_STATE_LABELS, projectDisplayState } from "@/lib/drafts";
-import { isPastDate } from "@/lib/format";
+import { isCelebrationOver } from "@/lib/countdown-schedule";
 import type { TemplateDef } from "@/lib/templates";
 import type { ProjectEvent, SiteContent, SiteRenderData, SiteSettings } from "@/lib/types";
 
@@ -250,7 +250,7 @@ export function EditorShell({
       slug: undefined,
       occasionName: project.occasionLabel,
       categorySlug: project.categorySlug,
-      isPastEvent: isPastDate(content.date),
+      isPastEvent: isCelebrationOver(content.date, previewEvents),
       galleryUnlocked: true,
       mode: "preview",
     };

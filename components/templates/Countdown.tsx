@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 type Unit = { label: string; value: number };
 
 function diffUnits(target: number, now: number): Unit[] {
@@ -14,63 +12,45 @@ function diffUnits(target: number, now: number): Unit[] {
   ];
 }
 
+const PLACEHOLDER: Unit[] = [
+  { label: "Days", value: 0 },
+  { label: "Hours", value: 0 },
+  { label: "Minutes", value: 0 },
+  { label: "Seconds", value: 0 },
+];
+
+/** Presentational countdown tiles. The parent owns the clock and decides which event is active. */
 export function Countdown({
-  date,
-  time,
-  label,
+  targetMs,
+  nowMs,
+  liveText = "The celebration has begun",
   light = false,
 }: {
-  date: string;
-  time?: string | null;
-  label?: string;
+  targetMs: number | null;
+  nowMs: number | null;
+  liveText?: string;
   light?: boolean;
 }) {
-  const targetIso = `${date}T${time && time.length >= 4 ? time : "00:00"}:00`;
-  const target = new Date(targetIso).getTime();
-  const [now, setNow] = useState<number | null>(null);
-
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const initial = window.setTimeout(tick, 0);
-    const timer = window.setInterval(tick, 1000);
-    return () => {
-      window.clearTimeout(initial);
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  const valid = !Number.isNaN(target);
-  const units = valid && now !== null ? diffUnits(target, now) : null;
-  const passed = valid && now !== null && target - now <= 0;
-
-  if (!valid) return null;
-
-  if (passed) {
+  if (targetMs !== null && nowMs !== null && nowMs >= targetMs) {
     return (
       <div
-        className={`mx-auto w-fit rounded-full px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.24em] ${
+        role="status"
+        className={`mx-auto w-fit max-w-full rounded-full px-6 py-3 text-center text-[11px] font-semibold uppercase tracking-[0.24em] ${
           light ? "bg-white/15 text-white backdrop-blur" : "bg-[var(--t-accent-soft)] text-[var(--t-ink)]"
         }`}
       >
-        The celebration has begun
+        {liveText}
       </div>
     );
   }
 
+  const units = targetMs !== null && nowMs !== null ? diffUnits(targetMs, nowMs) : PLACEHOLDER;
+  const pending = targetMs === null || nowMs === null;
+
   return (
-    <div className="flex flex-col items-center gap-3">
-      {label && (
-        <p className={`text-[10px] font-semibold uppercase tracking-[0.3em] ${light ? "text-white/70" : "text-[var(--t-muted)]"}`}>
-          {label}
-        </p>
-      )}
-      <div className="flex w-full max-w-[22rem] items-stretch justify-center gap-1.5 sm:gap-3" role="timer" aria-live="off">
-        {(units ?? [
-          { label: "Days", value: 0 },
-          { label: "Hours", value: 0 },
-          { label: "Minutes", value: 0 },
-          { label: "Seconds", value: 0 },
-        ]).map((unit) => (
+    <div className="flex w-full flex-col items-center gap-3" role="timer" aria-live="off">
+      <div className="flex w-full max-w-[22rem] items-stretch justify-center gap-1.5 sm:gap-3">
+        {units.map((unit) => (
           <div
             key={unit.label}
             className={`flex min-w-0 flex-1 flex-col items-center rounded-2xl px-1.5 py-3 sm:min-w-[84px] sm:flex-none sm:px-4 sm:py-4 ${
@@ -80,7 +60,7 @@ export function Countdown({
             }`}
           >
             <span className="t-display font-[family-name:var(--t-display)] text-2xl leading-none tabular-nums sm:text-4xl">
-              {now === null ? "--" : String(unit.value).padStart(2, "0")}
+              {pending ? "--" : String(unit.value).padStart(2, "0")}
             </span>
             <span
               className={`mt-1.5 text-[8px] font-semibold uppercase tracking-[0.12em] sm:text-[10px] sm:tracking-[0.22em] ${

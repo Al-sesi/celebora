@@ -1,3 +1,4 @@
+import { celebrationMs } from "@/lib/countdown-schedule";
 import type { ColorSettings } from "@/lib/types";
 
 /**
@@ -120,6 +121,16 @@ export const MOTIF_BY_TEMPLATE: Record<string, CountdownMotif> = {
   remembrance: "floral",
   eternal: "celestial",
   canvas: "editorial",
+  quadrangle: "arch",
+  archway: "arch",
+  keynote: "editorial",
+  colloquium: "editorial",
+  chancellor: "gold_frame",
+  rally: "festive",
+  guild: "modern",
+  jolt: "festive",
+  afterglow: "sunburst",
+  limelight: "deco",
 };
 
 /** Resolves the decorative family for a template, with keyword fallbacks for catalogue additions. */
@@ -164,10 +175,20 @@ export type CountdownDesign = {
   date: string;
   time: string | null;
   dateText: string;
+  /** Active event's time range, e.g. "2:00 PM – 6:00 PM"; empty when no time is scheduled. */
+  timeText: string;
+  /** Active event title; empty for single-date celebrations without scheduled events. */
+  eventName: string;
   venue: string;
   photoUrl: string;
   categorySlug: string;
 };
+
+/** Event-independent part of a countdown design; combined with the live selection to form a CountdownDesign. */
+export type CountdownBaseDesign = Omit<
+  CountdownDesign,
+  "date" | "time" | "dateText" | "timeText" | "eventName" | "venue" | "photoUrl"
+>;
 
 export type CountdownTile = { label: "Days" | "Hours" | "Minutes"; value: number };
 
@@ -186,12 +207,9 @@ export type CountdownView =
       tiles: CountdownTile[];
     };
 
-/** Mirrors components/templates/Countdown.tsx: date + start time parsed as local time, 00:00 when no time. */
+/** Celebration-local wall clock (Africa/Lagos) for date + start time, 00:00 when no time is set. */
 export function countdownTargetMs(date: string | null | undefined, time?: string | null): number | null {
-  if (!date) return null;
-  const iso = `${date}T${time && time.length >= 4 ? time : "00:00"}:00`;
-  const ms = new Date(iso).getTime();
-  return Number.isNaN(ms) ? null : ms;
+  return celebrationMs(date, time);
 }
 
 export function countdownView(

@@ -3,7 +3,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { normaliseContent, occasionLabel } from "@/lib/occasions";
 import { defaultSettingsFor, getTemplate } from "@/lib/templates";
-import { isPastDate } from "@/lib/format";
+import { isCelebrationOver } from "@/lib/countdown-schedule";
 import { MEDIA_BUCKET, isExternalUrl } from "@/lib/media";
 import type {
   Album,
@@ -250,7 +250,7 @@ export async function buildRenderData(
     slug: project.slug ?? undefined,
     occasionName: projectOccasionName(project),
     categorySlug: project.occasion_category,
-    isPastEvent: isPastDate(project.content.date),
+    isPastEvent: isCelebrationOver(project.content.date, events),
     galleryUnlocked: opts.galleryUnlocked,
     mode: opts.mode,
   };

@@ -53,6 +53,8 @@ function designSignature(design: CountdownDesign): string {
     design.date,
     design.time,
     design.dateText,
+    design.timeText,
+    design.eventName,
     design.venue,
     design.photoUrl,
     design.colors,
@@ -188,7 +190,9 @@ export function CountdownDownload({ design }: { design: CountdownDesign }) {
         const sample = [
           current.names.primary,
           current.names.secondary,
+          current.eventName,
           current.dateText,
+          current.timeText,
           current.venue,
           current.tagline,
           current.eyebrow,
@@ -301,8 +305,11 @@ export function CountdownDownload({ design }: { design: CountdownDesign }) {
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-gold-deep">Countdown graphic</p>
                     <h2 id="countdown-download-title" className="mt-1 truncate font-display text-xl leading-tight text-ink sm:text-2xl">
-                      {primaryName} countdown
+                      {design.eventName || `${primaryName} countdown`}
                     </h2>
+                    <p className="mt-0.5 truncate text-xs text-muted">
+                      {[primaryName, design.dateText, design.timeText].filter(Boolean).join(" · ")}
+                    </p>
                   </div>
                   <button
                     ref={closeRef}
@@ -392,14 +399,14 @@ export function CountdownDownload({ design }: { design: CountdownDesign }) {
                     <div className="rounded-2xl border border-line bg-white/60 px-4 py-3 text-xs leading-relaxed text-muted">
                       <p className="font-semibold text-ink">Ready for social sharing</p>
                       <p className="mt-1">
-                        High-resolution PNG with your names, photo, date, venue and a live countdown in your{" "}
+                        High-resolution PNG with your names, event details, photo, date, time, venue and a live countdown in your{" "}
                         {design.templateName} design.
                       </p>
                     </div>
 
                     {begun && (
                       <div role="status" className="rounded-2xl border border-gold/60 bg-gold-soft/30 px-4 py-3 text-xs leading-relaxed text-ink">
-                        The celebration has begun, so the live countdown is no longer running. This graphic can&apos;t be downloaded anymore.
+                        This event has started, so its countdown graphic is no longer available.
                       </div>
                     )}
 

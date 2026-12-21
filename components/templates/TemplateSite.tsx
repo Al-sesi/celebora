@@ -1,5 +1,5 @@
 import { formatEventDateShort } from "@/lib/format";
-import { buildCountdownDesign } from "@/lib/countdown";
+import { buildCountdownBrief } from "@/lib/countdown";
 import { resolveVisibleSections, type ResolvedSection } from "@/lib/sections";
 import { getSiteUrl } from "@/lib/supabase/env";
 import { getTemplate, type TemplateDef } from "@/lib/templates";
@@ -16,8 +16,9 @@ const ORNATE_HEROES = new Set([
   "sprinkle", "oriki", "lullaby", "blossom", "halo", "nest", "grace", "sanctuary", "psalm", "barakah", "noor", "ameen",
   "scholar", "accolade", "emeritus", "legacy", "encore", "homecoming", "alumni", "gather", "hearth", "porch",
   "praise", "sanctum", "faith", "remembrance", "eternal",
+  "quadrangle", "archway", "keynote", "chancellor", "rally", "guild", "afterglow", "limelight",
 ]);
-const MEMORY_HIDDEN = new Set(["countdown", "rsvp", "gifts"]);
+const MEMORY_HIDDEN = new Set(["rsvp", "gifts"]);
 
 function sectionsFor(data: SiteRenderData): ResolvedSection[] {
   const categorySlug = data.categorySlug ?? "other";
@@ -125,7 +126,7 @@ export function TemplateSite({
   const memories = data.isPastEvent;
   const ornate = ORNATE_HEROES.has(template.hero);
   const showCountdownDownload = countdownDownload ?? (data.mode === "live" && Boolean(data.slug));
-  const countdownDesign = showCountdownDownload ? buildCountdownDesign(data, template) : null;
+  const countdownBrief = buildCountdownBrief(data, template);
 
   const anchors = {
     events: sections.some((s) => s.builtin === "events"),
@@ -156,7 +157,14 @@ export function TemplateSite({
                 tinted ? "border-y border-[var(--t-line)]/70 bg-[var(--t-surface)]/50" : ""
               }`}
             >
-              <SectionBody section={section} data={data} ornate={ornate} index={index} countdown={countdownDesign} />
+              <SectionBody
+                section={section}
+                data={data}
+                ornate={ornate}
+                index={index}
+                countdown={countdownBrief}
+                countdownDownload={showCountdownDownload}
+              />
             </section>
           );
         })}

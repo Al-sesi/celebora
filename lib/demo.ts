@@ -253,6 +253,129 @@ const DEMO_SEEDS: Record<OccasionCategorySlug, DemoSeed> = {
         "First Class Honours is only the headline. This degree is the sum of small, stubborn choices made every single day. Thank you to everyone who held me steady.",
     },
   },
+  "academic-events": {
+    title: "Crestfield University Academic Symposium 2026",
+    hostName: "Crestfield University",
+    tagline: "Research that moves a nation forward.",
+    description:
+      "A two-day academic gathering of scholars, researchers and students exploring the ideas shaping our future. Join us for keynote lectures, research presentations and an exhibition of new work.",
+    location: "Ibadan, Nigeria",
+    story: "",
+    message:
+      "Welcome to the 2026 Academic Symposium. For two days our halls become a meeting place for curious minds — from first-year students to seasoned professors. Thank you for lending your voice to the conversation.",
+    dressCode: "Smart formal · Academic dress welcome",
+    venueName: "The Great Hall, Crestfield University",
+    venueAddress: "12 University Road, Ibadan, Oyo State",
+    giftInfo: "",
+    thankYouMessage:
+      "Thank you to our speakers, presenters and every guest who joined us. The conversations continue — browse the photographs below.",
+    events: [
+      {
+        name: "Keynote & Opening Session",
+        offsetDays: 45,
+        start: "09:00",
+        end: "12:30",
+        venue: "The Great Hall, Crestfield University",
+        description: "Opening address, keynote lecture and a panel discussion.",
+        dress: "Smart formal · Academic dress welcome",
+      },
+      {
+        name: "Research Presentations & Exhibition",
+        offsetDays: 45,
+        start: "14:00",
+        end: "17:30",
+        venue: "Faculty of Science Exhibition Hall",
+        description: "Parallel presentation tracks and a poster exhibition of current research.",
+        dress: "Smart formal",
+      },
+      {
+        name: "Closing Reception",
+        offsetDays: 46,
+        start: "18:00",
+        end: "20:30",
+        venue: "The Quadrangle Lawn, Crestfield University",
+        description: "An evening of networking, music and light refreshments.",
+        dress: "Smart formal",
+      },
+    ],
+    images: [
+      "a keynote lecture at an academic conference, professor speaking at a wooden lectern before a seated audience in a university auditorium, warm stage lighting, photorealistic photography, vertical composition",
+      "a modern conference hall with an attentive audience, warm stage lighting, elegant minimal decor",
+      "a speaker on stage at a tech conference, engaging audience, professional lighting",
+      "a panel discussion on a modern stage with large screens, editorial photography",
+      "a close-up of a conference badge and notebook with soft stage bokeh",
+      "networking at a professional evening event, people talking, warm light",
+    ],
+    extras: {
+      institution: "Crestfield University",
+      speakers: [
+        { id: "ac1", name: "Prof. Adewale Ogunleye", role: "Keynote — Universities and National Development", bio: "Professor of Economics and author of three books on African higher education." },
+        { id: "ac2", name: "Dr. Amara Eze", role: "Panel — Research for Industry", bio: "Materials scientist and founder of a clean-energy research lab." },
+        { id: "ac3", name: "Dr. Ibrahim Sule", role: "Panel — The Future of Teaching", bio: "Director of Teaching Innovation at Northgate Teaching Trust." },
+      ],
+      sponsors: ["Crestfield University", "The Aderinola Foundation", "Northgate Press", "Kora Labs"],
+    },
+  },
+  "student-events": {
+    title: "Nexus Student Association — Anniversary & Inauguration 2026",
+    hostName: "Nexus Student Association",
+    tagline: "One community. Many talents. A legacy in the making.",
+    description:
+      "Join us as the Nexus Student Association marks another year of impact and inaugurates its new executive council. An evening of speeches, awards, music and celebration with students, alumni and guests.",
+    location: "Ibadan, Nigeria",
+    story:
+      "What began with twelve students and one borrowed projector has grown into one of the most active student communities on campus. Every project, every event and every friendship has been built by members who believed a small group could do big things.",
+    message:
+      "To our members, alumni and supporters — thank you for making Nexus what it is today. To our incoming executives: the pen is now in your hands. Lead boldly.",
+    dressCode: "Smart casual · Violet & white",
+    venueName: "Crestfield University Students' Union Hall",
+    venueAddress: "Crestfield University, 12 University Road, Ibadan",
+    giftInfo: "",
+    thankYouMessage:
+      "Thank you for celebrating with us. Here's to another year of impact — browse the photographs below.",
+    events: [
+      {
+        name: "Anniversary & Awards Dinner",
+        offsetDays: 35,
+        start: "17:00",
+        end: "20:00",
+        venue: "Crestfield University Students' Union Hall",
+        description: "Dinner, speeches and awards celebrating the year's achievements.",
+        dress: "Smart casual · Violet & white",
+      },
+      {
+        name: "Inauguration & Afterparty",
+        offsetDays: 35,
+        start: "20:00",
+        end: "23:00",
+        venue: "Crestfield University Students' Union Hall",
+        description: "Swearing-in of the new executive council followed by music and dancing.",
+        dress: "Smart casual",
+      },
+    ],
+    images: [
+      "student association executives in matching branded shirts at an inauguration ceremony on campus, proud and smiling, photorealistic photography, vertical composition",
+      "a lively campus cultural night celebration, students in colourful Nigerian attire dancing under warm string lights, joyful, photorealistic photography, vertical composition",
+      "a warm celebration gathering with friends and family in an elegant softly lit venue, joyful atmosphere",
+      "a group of friends toasting at a festive birthday dinner, warm lights, joyful",
+      "a group of alumni in smart attire at a reunion dinner, warm evening light, photorealistic photography, vertical composition",
+      "a student awards night on a campus stage, golden confetti falling as a smiling student receives a trophy, spotlights, photorealistic photography, vertical composition",
+    ],
+    extras: {
+      institution: "Crestfield University",
+      speakers: [
+        { id: "st1", name: "Chidinma Okafor", role: "Guest Speaker — Leading While Young", bio: "Former student union president and youth leadership coach." },
+        { id: "st2", name: "Tobi Adebanjo", role: "Outgoing President's Address", bio: "Outgoing president of the Nexus Student Association." },
+      ],
+      achievements: [
+        "Outstanding Student-Led Initiative of the Year",
+        "Best Student Association Community Project",
+        "Most Improved Association",
+      ],
+      achievementMessage:
+        "These honours belong to every member who showed up, volunteered and served this year.",
+    },
+  },
   corporate: {
     title: "Horizon Tech Summit 2026",
     hostName: "Horizon Technologies",
@@ -1049,6 +1172,454 @@ export const OCCASION_SEEDS: Record<string, DemoSeed> = {
     ],
     extras: {},
   },
+
+  /* Academic events */
+  "academic-matriculation": {
+    title: "Matriculation Ceremony 2026",
+    hostName: "Crestfield University",
+    tagline: "Welcome to the beginning of something remarkable.",
+    description:
+      "Crestfield University formally welcomes its newest students into the academic community. Join us as the incoming class takes the matriculation oath and begins a new chapter.",
+    location: "Ibadan, Nigeria",
+    story: "",
+    message:
+      "To our newest students: today you join a community of scholars that has shaped leaders for generations. Work hard, stay curious and look after one another.",
+    dressCode: "Academic gown · Smart formal for guests",
+    venueName: "The Great Hall, Crestfield University",
+    venueAddress: "12 University Road, Ibadan, Oyo State",
+    giftInfo: "",
+    thankYouMessage:
+      "Welcome to the Crestfield family. We are proud to have you with us — enjoy the photographs from your first day.",
+    events: [
+      {
+        name: "Matriculation Ceremony",
+        offsetDays: 30,
+        start: "09:00",
+        end: "12:00",
+        venue: "The Great Hall, Crestfield University",
+        description: "Formal admission of the incoming class and the matriculation oath.",
+        dress: "Academic gown · Smart formal for guests",
+      },
+      {
+        name: "Parents & Guardians Reception",
+        offsetDays: 30,
+        start: "13:00",
+        end: "15:00",
+        venue: "The Quadrangle Lawn, Crestfield University",
+        description: "Light refreshments and a chance to meet faculty and student services.",
+        dress: "Smart formal",
+      },
+    ],
+    images: [
+      "a university matriculation ceremony in a grand historic hall, students in black academic gowns and caps standing in rows, warm golden light, photorealistic photography, vertical composition",
+      "a keynote lecture at an academic conference, professor speaking at a wooden lectern before a seated audience in a university auditorium, warm stage lighting, photorealistic photography, vertical composition",
+      "a modern conference hall with an attentive audience, warm stage lighting, elegant minimal decor",
+      "a speaker on stage at a tech conference, engaging audience, professional lighting",
+      "a close-up of a conference badge and notebook with soft stage bokeh",
+      "networking at a professional evening event, people talking, warm light",
+    ],
+    extras: {
+      institution: "Crestfield University",
+      speakers: [
+        { id: "m1", name: "Prof. Folake Adeyemi", role: "Vice-Chancellor's Welcome Address", bio: "Vice-Chancellor of Crestfield University and professor of history." },
+        { id: "m2", name: "Dr. Samuel Okoro", role: "Guest Speaker — The Next Four Years", bio: "Alumnus, author and mentor to first-generation students." },
+      ],
+    },
+  },
+  "academic-anniversary": {
+    title: "Crestfield College of Arts — 50th Anniversary",
+    hostName: "Crestfield College of Arts",
+    tagline: "Fifty years of scholarship, service and story.",
+    description:
+      "Five decades ago, a small college opened its doors with a bold promise. Join alumni, faculty, students and friends as we celebrate fifty years of Crestfield College of Arts with a founders' lecture, an exhibition and a gala dinner.",
+    location: "Ibadan, Nigeria",
+    story:
+      "Founded in 1976 with three departments and ninety students, Crestfield College of Arts has grown into a vibrant home for the humanities, training generations of teachers, writers, artists and public servants. This anniversary honours everyone who built it — and everyone who carries it forward.",
+    message:
+      "For fifty years our college has been a place where questions are welcomed and characters are formed. To every alumnus, lecturer, staff member and student — this celebration belongs to you.",
+    dressCode: "Formal · College colours welcome",
+    venueName: "The Great Hall, Crestfield University",
+    venueAddress: "12 University Road, Ibadan, Oyo State",
+    giftInfo: "",
+    thankYouMessage:
+      "Thank you for celebrating fifty years with us. Here are the moments we will treasure from this golden milestone.",
+    events: [
+      {
+        name: "Founders' Lecture",
+        offsetDays: 40,
+        start: "10:00",
+        end: "12:30",
+        venue: "The Great Hall, Crestfield University",
+        description: "A lecture on the college's history and its next fifty years.",
+        dress: "Smart formal · Academic dress welcome",
+      },
+      {
+        name: "Open Day & Exhibition",
+        offsetDays: 40,
+        start: "13:00",
+        end: "16:30",
+        venue: "College Courtyard",
+        description: "Archive displays, student work and department open houses.",
+        dress: "Smart casual",
+      },
+      {
+        name: "Anniversary Gala Dinner",
+        offsetDays: 41,
+        start: "18:00",
+        end: "22:00",
+        venue: "The Heritage Ballroom, Ibadan",
+        description: "Dinner, awards, music and dancing with alumni and friends.",
+        dress: "Formal · College colours welcome",
+      },
+    ],
+    images: [
+      "the stone archway and ivy-covered facade of a historic university building in golden afternoon light, photorealistic photography, vertical composition",
+      "a refined corporate gala interior with elegant table settings and warm ambient lighting",
+      "a university matriculation ceremony in a grand historic hall, students in black academic gowns and caps standing in rows, warm golden light, photorealistic photography, vertical composition",
+      "a modern conference hall with an attentive audience, warm stage lighting, elegant minimal decor",
+      "networking at a professional evening event, people talking, warm light",
+      "a speaker on stage at a tech conference, engaging audience, professional lighting",
+    ],
+    extras: {
+      institution: "Crestfield College of Arts",
+      speakers: [
+        { id: "an1", name: "Prof. Biodun Ojo", role: "Founders' Lecture", bio: "Historian of Nigerian higher education and alumnus of the Class of 1984." },
+        { id: "an2", name: "Dr. Halima Bello", role: "Alumni Address", bio: "Award-winning author and patron of the college's scholarship fund." },
+      ],
+      sponsors: ["Crestfield University", "The Heritage Group", "Ibadan Arts Council"],
+    },
+  },
+  "academic-research": {
+    title: "Research Week & Exhibition 2026",
+    hostName: "School of Postgraduate Studies, Crestfield University",
+    tagline: "New questions. New discoveries. Shared.",
+    description:
+      "A week dedicated to research at Crestfield: presentation tracks, poster sessions, workshops and an open exhibition of the newest work from our postgraduate community.",
+    location: "Ibadan, Nigeria",
+    story: "",
+    message:
+      "Research begins with a question and grows through conversation. This week is your invitation to listen, ask and challenge — thank you for being part of it.",
+    dressCode: "Smart casual · Comfortable shoes for the exhibition",
+    venueName: "Faculty of Science Exhibition Hall",
+    venueAddress: "Crestfield University, 12 University Road, Ibadan",
+    giftInfo: "",
+    thankYouMessage:
+      "Thank you to every presenter, supervisor and guest. The work continues — here are some moments from the week.",
+    events: [
+      {
+        name: "Research Presentations",
+        offsetDays: 55,
+        start: "09:00",
+        end: "13:00",
+        venue: "Faculty of Science Exhibition Hall",
+        description: "Parallel presentation tracks from across the faculties.",
+        dress: "Smart casual",
+      },
+      {
+        name: "Poster Exhibition & Workshop",
+        offsetDays: 55,
+        start: "14:00",
+        end: "17:00",
+        venue: "Faculty of Science Exhibition Hall",
+        description: "Poster sessions and a hands-on workshop on research communication.",
+        dress: "Smart casual",
+      },
+      {
+        name: "Doctoral Colloquium",
+        offsetDays: 56,
+        start: "10:00",
+        end: "13:00",
+        venue: "Seminar Room B, School of Postgraduate Studies",
+        description: "Doctoral candidates present work in progress for peer feedback.",
+        dress: "Smart casual",
+      },
+    ],
+    images: [
+      "university researchers presenting posters at an academic research exhibition in a bright modern hall, colleagues discussing, photorealistic photography, vertical composition",
+      "a panel discussion on a modern stage with large screens, editorial photography",
+      "a speaker on stage at a tech conference, engaging audience, professional lighting",
+      "a close-up of a conference badge and notebook with soft stage bokeh",
+      "a modern conference hall with an attentive audience, warm stage lighting, elegant minimal decor",
+      "a keynote lecture at an academic conference, professor speaking at a wooden lectern before a seated audience in a university auditorium, warm stage lighting, photorealistic photography, vertical composition",
+    ],
+    extras: {
+      institution: "Crestfield University",
+      speakers: [
+        { id: "r1", name: "Dr. Ngozi Balogun", role: "Opening Address — Research with Impact", bio: "Researcher and author on science policy and innovation." },
+        { id: "r2", name: "Engr. Musa Danjuma", role: "Workshop — From Paper to Practice", bio: "Engineering researcher and industry liaison." },
+        { id: "r3", name: "Dr. Peace Etim", role: "Colloquium Chair", bio: "Coordinator of doctoral studies at Crestfield." },
+      ],
+    },
+  },
+  "academic-awards": {
+    title: "The Vice-Chancellor's Academic Excellence Awards 2026",
+    hostName: "Crestfield University",
+    tagline: "Honouring the scholars who raise the bar.",
+    description:
+      "An evening of recognition celebrating outstanding teaching, research and student achievement across Crestfield University. Join us as we honour this year's award recipients with a formal ceremony and reception.",
+    location: "Ibadan, Nigeria",
+    story: "",
+    message:
+      "Excellence is never an accident. Tonight we celebrate the lecturers, researchers and students whose dedication inspires our entire community. Congratulations to every honouree.",
+    dressCode: "Formal · Black tie welcome",
+    venueName: "The Great Hall, Crestfield University",
+    venueAddress: "12 University Road, Ibadan, Oyo State",
+    giftInfo: "",
+    thankYouMessage:
+      "Congratulations once again to all our honourees. Thank you for an unforgettable evening — the photographs are below.",
+    events: [
+      {
+        name: "Awards Ceremony",
+        offsetDays: 65,
+        start: "17:00",
+        end: "19:30",
+        venue: "The Great Hall, Crestfield University",
+        description: "Presentation of teaching, research and student awards.",
+        dress: "Formal · Academic dress welcome",
+      },
+      {
+        name: "Gala Reception",
+        offsetDays: 65,
+        start: "19:30",
+        end: "22:30",
+        venue: "The Chancellor's Suite, Crestfield University",
+        description: "Dinner, music and celebration with award recipients and guests.",
+        dress: "Formal · Black tie welcome",
+      },
+    ],
+    images: [
+      "an academic excellence awards ceremony in a university hall, a dean presenting a framed certificate to a smiling scholar on stage, warm golden light, photorealistic photography, vertical composition",
+      "an elegant award ceremony stage with golden accents and a glowing spotlight, refined atmosphere",
+      "a refined corporate gala interior with elegant table settings and warm ambient lighting",
+      "a keynote lecture at an academic conference, professor speaking at a wooden lectern before a seated audience in a university auditorium, warm stage lighting, photorealistic photography, vertical composition",
+      "a modern conference hall with an attentive audience, warm stage lighting, elegant minimal decor",
+      "networking at a professional evening event, people talking, warm light",
+    ],
+    extras: {
+      institution: "Crestfield University",
+      achievements: [
+        "Chancellor's Medal for Teaching Excellence",
+        "Vice-Chancellor's Prize for Research Innovation",
+        "Dean's Award for Student Leadership",
+        "Distinguished Alumnus Award",
+      ],
+      achievementMessage:
+        "These awards celebrate the people whose work makes Crestfield a place of genuine excellence.",
+      speakers: [
+        { id: "aw1", name: "Prof. Folake Adeyemi", role: "Vice-Chancellor's Address", bio: "Vice-Chancellor of Crestfield University." },
+        { id: "aw2", name: "Sir Godwin Ede", role: "Chair of Council", bio: "Chairman of the University Council and awards patron." },
+      ],
+      sponsors: ["Crestfield University", "The Chancellor's Circle", "Northgate Press"],
+    },
+  },
+
+  /* Student events */
+  "student-social": {
+    title: "CampusFest 2026",
+    hostName: "Crestfield Student Union",
+    tagline: "The biggest night of the campus calendar.",
+    description:
+      "Live music, food stalls, games and an open-air dance floor under the lights. Come through with your friends for the campus social of the year.",
+    location: "Ibadan, Nigeria",
+    story: "",
+    message:
+      "CampusFest is our chance to pause, unwind and celebrate the people who make this campus feel like home. Bring your energy — we'll bring the music.",
+    dressCode: "Street casual · Comfortable shoes",
+    venueName: "The Quadrangle Lawn, Crestfield University",
+    venueAddress: "12 University Road, Ibadan, Oyo State",
+    giftInfo: "",
+    thankYouMessage:
+      "Thank you for showing up and showing out! Tag us in your favourite photos — see you next year.",
+    events: [
+      {
+        name: "CampusFest Live",
+        offsetDays: 25,
+        start: "18:00",
+        end: "23:30",
+        venue: "The Quadrangle Lawn, Crestfield University",
+        description: "Live band, DJ sets, food stalls and an open-air dance floor.",
+        dress: "Street casual · Comfortable shoes",
+      },
+      {
+        name: "Chill & Games",
+        offsetDays: 26,
+        start: "15:00",
+        end: "19:00",
+        venue: "Student Union Courtyard",
+        description: "Lawn games, board games and a chill acoustic session.",
+        dress: "Casual",
+      },
+    ],
+    images: [
+      "a lively campus social night with students mingling, warm string lights and a live band on an outdoor lawn, photorealistic photography, vertical composition",
+      "a lively campus cultural night celebration, students in colourful Nigerian attire dancing under warm string lights, joyful, photorealistic photography, vertical composition",
+      "friends dancing at a birthday party, warm evening light, candid joy",
+      "a group of friends toasting at a festive birthday dinner, warm lights, joyful",
+      "a warm celebration gathering with friends and family in an elegant softly lit venue, joyful atmosphere",
+      "a student awards night on a campus stage, golden confetti falling as a smiling student receives a trophy, spotlights, photorealistic photography, vertical composition",
+    ],
+    extras: { institution: "Crestfield University" },
+  },
+  "student-awards": {
+    title: "Crestfield Student Choice Awards 2026",
+    hostName: "Crestfield Student Union",
+    tagline: "The night we celebrate the best of us.",
+    description:
+      "Determined by students, for students — an awards night honouring outstanding clubs, leaders, athletes and creatives across campus. Wear your best and walk the red carpet.",
+    location: "Ibadan, Nigeria",
+    story: "",
+    message:
+      "Every nominee on this list has made campus better in their own way. Tonight, we celebrate all of you — and the friends who cheered you on.",
+    dressCode: "Black tie optional · Red carpet ready",
+    venueName: "Main Auditorium, Crestfield University",
+    venueAddress: "12 University Road, Ibadan, Oyo State",
+    giftInfo: "",
+    thankYouMessage:
+      "Congratulations to all our winners and nominees. Thank you for an electric night — the photos are below.",
+    events: [
+      {
+        name: "Red Carpet & Reception",
+        offsetDays: 42,
+        start: "18:00",
+        end: "19:00",
+        venue: "Main Auditorium Foyer, Crestfield University",
+        description: "Arrivals, photographs and welcome drinks.",
+        dress: "Black tie optional · Red carpet ready",
+      },
+      {
+        name: "Awards Show",
+        offsetDays: 42,
+        start: "19:00",
+        end: "22:00",
+        venue: "Main Auditorium, Crestfield University",
+        description: "Awards presentations, performances and the after-show celebration.",
+        dress: "Black tie optional",
+      },
+    ],
+    images: [
+      "a student awards night on a campus stage, golden confetti falling as a smiling student receives a trophy, spotlights, photorealistic photography, vertical composition",
+      "a group of friends toasting at a festive birthday dinner, warm lights, joyful",
+      "friends dancing at a birthday party, warm evening light, candid joy",
+      "a warm celebration gathering with friends and family in an elegant softly lit venue, joyful atmosphere",
+      "a stylish birthday dessert table with cake, macarons and candles",
+      "student association executives in matching branded shirts at an inauguration ceremony on campus, proud and smiling, photorealistic photography, vertical composition",
+    ],
+    extras: {
+      institution: "Crestfield University",
+      achievements: [
+        "Best Student-Led Initiative",
+        "Outstanding Club of the Year",
+        "Student Leader of the Year",
+        "Creative of the Year",
+      ],
+      achievementMessage:
+        "Every award tonight was voted for by students. Congratulations to all our winners and nominees.",
+    },
+  },
+  "student-cultural-night": {
+    title: "Afro Night — Cultural Gala 2026",
+    hostName: "Crestfield Cultural Society",
+    tagline: "A night of culture, colour and rhythm.",
+    description:
+      "From drums and dance to fashion, food and spoken word — come celebrate the beauty of our heritage with an unforgettable cultural night on campus.",
+    location: "Ibadan, Nigeria",
+    story: "",
+    message:
+      "Our culture is not a museum piece; it is alive in every song, every outfit and every dance. Thank you for bringing it to life with us tonight.",
+    dressCode: "Traditional attire or smart elegance · Come in colour",
+    venueName: "The Quadrangle Lawn, Crestfield University",
+    venueAddress: "12 University Road, Ibadan, Oyo State",
+    giftInfo: "",
+    thankYouMessage:
+      "What a night! Thank you for celebrating with us — relive the colours, the music and the joy below.",
+    events: [
+      {
+        name: "Cultural Showcase",
+        offsetDays: 38,
+        start: "17:00",
+        end: "20:00",
+        venue: "The Quadrangle Lawn, Crestfield University",
+        description: "Drumming, dance, fashion and spoken word performances.",
+        dress: "Traditional attire or smart elegance",
+      },
+      {
+        name: "Afterparty & DJ Set",
+        offsetDays: 38,
+        start: "20:00",
+        end: "23:30",
+        venue: "Student Union Courtyard",
+        description: "Afrobeats, highlife and amapiano into the night.",
+        dress: "Come in colour",
+      },
+    ],
+    images: [
+      "a lively campus cultural night celebration, students in colourful Nigerian attire dancing under warm string lights, joyful, photorealistic photography, vertical composition",
+      "a lively campus social night with students mingling, warm string lights and a live band on an outdoor lawn, photorealistic photography, vertical composition",
+      "friends dancing at a birthday party, warm evening light, candid joy",
+      "a group of friends toasting at a festive birthday dinner, warm lights, joyful",
+      "a warm celebration gathering with friends and family in an elegant softly lit venue, joyful atmosphere",
+      "a student awards night on a campus stage, golden confetti falling as a smiling student receives a trophy, spotlights, photorealistic photography, vertical composition",
+    ],
+    extras: { institution: "Crestfield University" },
+  },
+  "student-leadership": {
+    title: "Student Leadership & Recognition Night 2026",
+    hostName: "Crestfield Student Union",
+    tagline: "Shine a light on the people who lead.",
+    description:
+      "An evening of recognition for the students, executives and volunteers who led with courage and served with heart this session. Formal dinner, awards ceremony and a closing celebration.",
+    location: "Ibadan, Nigeria",
+    story: "",
+    message:
+      "Leadership is rarely loud. It is showing up early, staying late and caring enough to do the quiet work. Tonight we turn the spotlight on you.",
+    dressCode: "Formal · Black tie welcome",
+    venueName: "The Great Hall, Crestfield University",
+    venueAddress: "12 University Road, Ibadan, Oyo State",
+    giftInfo: "",
+    thankYouMessage:
+      "To every honouree — thank you for leading by example. Congratulations and enjoy your evening.",
+    events: [
+      {
+        name: "Recognition Dinner",
+        offsetDays: 50,
+        start: "18:00",
+        end: "20:30",
+        venue: "The Great Hall, Crestfield University",
+        description: "A formal dinner honouring student leaders and volunteers.",
+        dress: "Formal · Black tie welcome",
+      },
+      {
+        name: "Awards & Afterparty",
+        offsetDays: 50,
+        start: "20:30",
+        end: "23:30",
+        venue: "The Great Hall, Crestfield University",
+        description: "Award presentations followed by music and dancing.",
+        dress: "Formal · Black tie welcome",
+      },
+    ],
+    images: [
+      "a student awards night on a campus stage, golden confetti falling as a smiling student receives a trophy, spotlights, photorealistic photography, vertical composition",
+      "student association executives in matching branded shirts at an inauguration ceremony on campus, proud and smiling, photorealistic photography, vertical composition",
+      "a group of friends toasting at a festive birthday dinner, warm lights, joyful",
+      "a warm celebration gathering with friends and family in an elegant softly lit venue, joyful atmosphere",
+      "a group of alumni in smart attire at a reunion dinner, warm evening light, photorealistic photography, vertical composition",
+      "friends dancing at a birthday party, warm evening light, candid joy",
+    ],
+    extras: {
+      institution: "Crestfield University",
+      achievements: [
+        "Most Outstanding Executive",
+        "Community Impact Award",
+        "Emerging Leader Award",
+        "Volunteer of the Year",
+      ],
+      achievementMessage:
+        "These honours recognise the students who gave their time and heart to campus life this session.",
+    },
+  },
+  "academic-events": DEMO_SEEDS["academic-events"],
+  "student-events": DEMO_SEEDS["student-events"],
 };
 
 export function buildDemoSite(templateSlug: string): SiteRenderData {

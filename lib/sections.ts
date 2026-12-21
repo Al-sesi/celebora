@@ -108,6 +108,10 @@ export function defaultSectionTitle(categorySlug: string, id: BuiltinSectionId):
           return "Our Family";
         case "education":
           return "The Graduate";
+        case "academic-events":
+          return "Host Institution";
+        case "student-events":
+          return "Hosted By";
         case "corporate":
           return "Event Introduction";
         default:
@@ -125,6 +129,10 @@ export function defaultSectionTitle(categorySlug: string, id: BuiltinSectionId):
           return "Party Programme";
         case "education":
           return "Celebration Programme";
+        case "academic-events":
+          return "Programme of Events";
+        case "student-events":
+          return "Event Programme";
         case "corporate":
           return "Agenda";
         case "family":
@@ -139,7 +147,7 @@ export function defaultSectionTitle(categorySlug: string, id: BuiltinSectionId):
     case "gallery":
       return "Gallery";
     case "rsvp":
-      return categorySlug === "corporate" ? "Registration" : "RSVP";
+      return categorySlug === "corporate" || categorySlug === "academic-events" ? "Registration" : "RSVP";
     case "message":
       switch (categorySlug) {
         case "birthdays":

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { localImageSrcSet } from "@/components/ui/SmartImage";
 import type { AlbumWithMedia, MediaWithUrls } from "@/lib/types";
+import { GalleryViewer } from "./GalleryViewer";
 
 type Props = {
   albums: AlbumWithMedia[];
@@ -64,7 +65,7 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
   const [activeAlbum, setActiveAlbum] = useState<string>("all");
   const [visible, setVisible] = useState(PAGE);
   const [lightboxId, setLightboxId] = useState<string | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const trackedRef = useRef(false);
 
@@ -103,7 +104,10 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
   const lightboxIndex = lightboxId ? items.findIndex((m) => m.id === lightboxId) : -1;
   const lightboxItem = lightboxIndex >= 0 ? items[lightboxIndex] : null;
 
-  const closeLightbox = useCallback(() => setLightboxId(null), []);
+  const closeLightbox = useCallback(() => {
+    setLightboxId(null);
+    requestAnimationFrame(() => openerRef.current?.focus({ preventScroll: true }));
+  }, []);
   const step = useCallback(
     (delta: number) => {
       if (lightboxIndex < 0 || items.length === 0) return;
@@ -113,23 +117,6 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
     [items, lightboxIndex],
   );
 
-  useEffect(() => {
-    if (!lightboxId) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") closeLightbox();
-      if (event.key === "ArrowRight") step(1);
-      if (event.key === "ArrowLeft") step(-1);
-    }
-    window.addEventListener("keydown", onKey);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [lightboxId, closeLightbox, step]);
-
   function selectAlbum(id: string) {
     setActiveAlbum(id);
     setVisible(PAGE);
@@ -138,10 +125,6 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
   if (items.length === 0 && albums.length === 0) return null;
 
   const total = albums.reduce((sum, album) => sum + album.media.length, 0);
-  const lightboxLocal = lightboxItem ? localImageSrcSet(lightboxItem.url || lightboxItem.thumbUrl) : null;
-  const lightboxAlbum = lightboxItem
-    ? albums.find((album) => album.id === lightboxItem.album_id) ?? null
-    : null;
 
   return (
     <div ref={rootRef}>
@@ -200,7 +183,10 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
             <figure key={media.id} className="break-inside-avoid">
               <button
                 type="button"
-                onClick={() => setLightboxId(media.id)}
+                onClick={(event) => {
+                  openerRef.current = event.currentTarget;
+                  setLightboxId(media.id);
+                }}
                 className="group relative block w-full overflow-hidden rounded-2xl bg-[var(--t-accent-soft)]/30 text-left shadow-[0_18px_40px_-28px_rgba(0,0,0,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-accent)]"
                 style={{ aspectRatio: aspectOf(media) }}
                 aria-label={
@@ -263,119 +249,17 @@ export function Gallery({ albums, slug, mode, downloadsEnabled, memories = false
         </div>
       )}
 
-      {lightboxItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightboxItem.caption || "Gallery viewer"}
-          className="fixed inset-0 z-[100] flex flex-col bg-black/95 text-white"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) closeLightbox();
-          }}
-        >
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-white">
-                {lightboxItem.caption || lightboxAlbum?.name || (memories ? "Memory" : "Photograph")}
-              </p>
-              <p className="text-[11px] text-white/60">
-                {lightboxIndex + 1} of {items.length}
-                {lightboxItem.contributor_name ? ` · Shared by ${lightboxItem.contributor_name}` : ""}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {canDownload && (
-                <a
-                  href={`/api/download?p=${encodeURIComponent(slug ?? "")}&m=${lightboxItem.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/30 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-white hover:text-black"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M12 3.5v10.5M8 10.5l4 3.5 4-3.5M4.5 17v2A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-2" />
-                  </svg>
-                  Download
-                </a>
-              )}
-              <button
-                ref={closeRef}
-                type="button"
-                onClick={closeLightbox}
-                aria-label="Close viewer"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 text-white transition hover:bg-white hover:text-black"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6 6 18" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div className="relative flex flex-1 items-center justify-center overflow-hidden px-3 pb-4 sm:px-16">
-            {items.length > 1 && (
-              <button
-                type="button"
-                onClick={() => step(-1)}
-                aria-label="Previous"
-                className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur transition hover:bg-white hover:text-black sm:left-5"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="m14.5 6-6 6 6 6" />
-                </svg>
-              </button>
-            )}
-            {lightboxItem.kind === "image" ? (
-              lightboxLocal ? (
-                <picture>
-                  <source type="image/avif" srcSet={lightboxLocal.srcSet} sizes="100vw" />
-                  <img
-                    key={lightboxItem.id}
-                    src={lightboxItem.url || lightboxItem.thumbUrl}
-                    alt={lightboxItem.caption || "Celebration photograph"}
-                    className="absolute inset-0 h-full w-full object-contain"
-                  />
-                </picture>
-              ) : (
-                <Image
-                  key={lightboxItem.id}
-                  src={lightboxItem.url || lightboxItem.thumbUrl}
-                  alt={lightboxItem.caption || "Celebration photograph"}
-                  fill
-                  sizes="100vw"
-                  className="object-contain"
-                />
-              )
-            ) : (
-              <video
-                key={lightboxItem.id}
-                src={lightboxItem.url}
-                controls
-                autoPlay
-                playsInline
-                className="max-h-full max-w-full rounded-lg shadow-2xl"
-              />
-            )}
-            {items.length > 1 && (
-              <button
-                type="button"
-                onClick={() => step(1)}
-                aria-label="Next"
-                className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur transition hover:bg-white hover:text-black sm:right-5"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="m9.5 6 6 6-6 6" />
-                </svg>
-              </button>
-            )}
-          </div>
-
-          {(lightboxItem.description || lightboxItem.caption) && (
-            <div className="px-5 pb-5 text-center">
-              {lightboxItem.caption && <p className="text-sm font-medium text-white">{lightboxItem.caption}</p>}
-              {lightboxItem.description && (
-                <p className="mx-auto mt-1 max-w-xl text-xs leading-relaxed text-white/70">{lightboxItem.description}</p>
-              )}
-            </div>
-          )}
-        </div>
+      {lightboxItem && lightboxIndex >= 0 && (
+        <GalleryViewer
+          items={items}
+          index={lightboxIndex}
+          albums={albums}
+          slug={slug}
+          canDownload={canDownload}
+          memories={memories}
+          onClose={closeLightbox}
+          onStep={step}
+        />
       )}
     </div>
   );

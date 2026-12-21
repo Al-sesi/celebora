@@ -3,6 +3,8 @@ export type OccasionCategorySlug =
   | "birthdays"
   | "family"
   | "education"
+  | "academic-events"
+  | "student-events"
   | "corporate"
   | "other";
 

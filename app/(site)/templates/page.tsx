@@ -14,7 +14,7 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     title: "Explore Templates",
     description:
-      "Browse celebration website designs — weddings, birthdays, graduations, naming ceremonies, aqiqah, christenings, anniversaries, corporate events and more.",
+      "Browse celebration website designs — weddings, birthdays, graduations, academic events, student events, naming ceremonies, christenings, anniversaries, corporate events and more.",
     path: "/templates",
     imageAlt: "Celebora celebration website templates",
   });
