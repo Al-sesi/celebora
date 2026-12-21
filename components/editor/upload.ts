@@ -11,6 +11,8 @@ export type UploadResult = {
   url?: string;
   thumbUrl?: string;
   kind?: "image" | "video";
+  /** True when the request never reached the server (offline / connection failure). */
+  network?: boolean;
 };
 
 type Purpose = "media" | "cover" | "background" | "event";
@@ -25,6 +27,8 @@ export async function uploadOwnerFile(input: {
   file: File;
   albumId?: string | null;
   caption?: string;
+  /** Stable client-generated id so retries are idempotent on the server. */
+  clientId?: string;
 }): Promise<UploadResult> {
   const { file } = input;
   const isVideo = file.type.startsWith("video/");
@@ -37,6 +41,7 @@ export async function uploadOwnerFile(input: {
     form.append("projectId", input.projectId);
     if (input.albumId) form.append("albumId", input.albumId);
     if (input.caption) form.append("caption", input.caption);
+    if (input.clientId) form.append("clientId", input.clientId);
     return postForm(form);
   }
 
@@ -56,6 +61,7 @@ export async function uploadOwnerFile(input: {
       form.append("height", String(prepared.height));
       if (input.albumId) form.append("albumId", input.albumId);
       if (input.caption) form.append("caption", input.caption);
+      if (input.clientId) form.append("clientId", input.clientId);
     }
     return postForm(form);
   } catch (error) {
@@ -64,14 +70,22 @@ export async function uploadOwnerFile(input: {
 }
 
 async function postForm(form: FormData): Promise<UploadResult> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return { ok: false, network: true, error: "You're offline. Connect to the internet to upload this file." };
+  }
   try {
     const response = await fetch("/api/upload", { method: "POST", body: form });
-    const data = (await response.json()) as UploadResult;
+    let data: UploadResult;
+    try {
+      data = (await response.json()) as UploadResult;
+    } catch {
+      return { ok: false, network: true, error: "The upload was interrupted. Check your connection and try again." };
+    }
     if (!response.ok || !data.ok) {
       return { ok: false, error: data.error || "The upload failed. Please try again." };
     }
     return data;
   } catch {
-    return { ok: false, error: "The upload failed. Check your connection and try again." };
+    return { ok: false, network: true, error: "The upload failed. Check your connection and try again." };
   }
 }

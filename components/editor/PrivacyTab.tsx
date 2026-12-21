@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { usePwa } from "@/components/pwa/PwaProvider";
 import { inputClass, labelClass, MiniButton, Notice, Panel, Toggle } from "@/components/editor/ui";
 import { setGalleryPassword, setSitePassword } from "@/lib/actions/projects";
 import type { SiteSettings } from "@/lib/types";
@@ -17,6 +18,7 @@ export function PrivacyTab({
   onChange: (next: SiteSettings) => void;
 }) {
   const router = useRouter();
+  const { online } = usePwa();
   const [sitePassword, setSitePasswordValue] = useState("");
   const [galleryPassword, setGalleryPasswordValue] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -36,8 +38,17 @@ export function PrivacyTab({
       setMessage({ ok: false, text: "Use a password between 4 and 100 characters." });
       return;
     }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setMessage({ ok: false, text: "Passwords are a security setting and need an internet connection. Nothing was changed." });
+      return;
+    }
     setBusy("site");
-    const result = await setSitePassword({ id: projectId, password: remove ? null : sitePassword });
+    let result: { ok: boolean; error?: string };
+    try {
+      result = await setSitePassword({ id: projectId, password: remove ? null : sitePassword });
+    } catch {
+      result = { ok: false, error: "The password could not be saved. Check your connection and try again." };
+    }
     setBusy(null);
     if (!result.ok) {
       setMessage({ ok: false, text: result.error || "The website password could not be saved." });
@@ -54,8 +65,17 @@ export function PrivacyTab({
       setMessage({ ok: false, text: "Use a password between 4 and 100 characters." });
       return;
     }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setMessage({ ok: false, text: "Passwords are a security setting and need an internet connection. Nothing was changed." });
+      return;
+    }
     setBusy("gallery");
-    const result = await setGalleryPassword({ id: projectId, password: remove ? null : galleryPassword });
+    let result: { ok: boolean; error?: string };
+    try {
+      result = await setGalleryPassword({ id: projectId, password: remove ? null : galleryPassword });
+    } catch {
+      result = { ok: false, error: "The password could not be saved. Check your connection and try again." };
+    }
     setBusy(null);
     if (!result.ok) {
       setMessage({ ok: false, text: result.error || "The gallery password could not be saved." });
@@ -69,6 +89,9 @@ export function PrivacyTab({
   return (
     <div className="flex flex-col gap-4">
       {message ? <Notice ok={message.ok} text={message.text} /> : null}
+      {!online ? (
+        <Notice ok text="You're offline. Access toggles are saved with your draft, but setting or removing passwords needs an internet connection." />
+      ) : null}
 
       <Panel
         title="Website access"
@@ -92,12 +115,12 @@ export function PrivacyTab({
             />
           </label>
           <div className="flex gap-2">
-            <MiniButton tone="ink" onClick={() => void applySitePassword(false)} disabled={busy !== null}>
+            <MiniButton tone="ink" onClick={() => void applySitePassword(false)} disabled={busy !== null || !online}>
               <Icon name="lock" size={14} />
               {busy === "site" ? "Saving…" : siteLocked ? "Replace" : "Set password"}
             </MiniButton>
             {siteLocked ? (
-              <MiniButton onClick={() => void applySitePassword(true)} disabled={busy !== null}>
+              <MiniButton onClick={() => void applySitePassword(true)} disabled={busy !== null || !online}>
                 Remove
               </MiniButton>
             ) : null}
@@ -127,12 +150,12 @@ export function PrivacyTab({
             />
           </label>
           <div className="flex gap-2">
-            <MiniButton tone="ink" onClick={() => void applyGalleryPassword(false)} disabled={busy !== null}>
+            <MiniButton tone="ink" onClick={() => void applyGalleryPassword(false)} disabled={busy !== null || !online}>
               <Icon name="lock" size={14} />
               {busy === "gallery" ? "Saving…" : galleryLocked ? "Replace" : "Set password"}
             </MiniButton>
             {galleryLocked ? (
-              <MiniButton onClick={() => void applyGalleryPassword(true)} disabled={busy !== null}>
+              <MiniButton onClick={() => void applyGalleryPassword(true)} disabled={busy !== null || !online}>
                 Remove
               </MiniButton>
             ) : null}

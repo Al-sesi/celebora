@@ -48,6 +48,8 @@ async function DetailsLoader({ params }: { params: Promise<{ id: string }> }) {
   const serverNowMs = Date.now();
   const data: DetailsProject = {
     id: project.id,
+    ownerId: session.user.id,
+    updatedAt: project.updated_at,
     categorySlug: project.occasion_category,
     occasionLabel: projectOccasionName(project),
     templateName: getTemplate(project.template_slug).name,

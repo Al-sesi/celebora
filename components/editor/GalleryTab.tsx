@@ -1,12 +1,22 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { usePwa } from "@/components/pwa/PwaProvider";
 import { Field, inputClass, MiniButton, Notice, Panel, Toggle } from "@/components/editor/ui";
 import { uploadOwnerFile } from "@/components/editor/upload";
 import { formatFileSize } from "@/lib/media";
+import { listUploads } from "@/lib/pwa/db";
+import { SYNC_STATUS_LABELS, UPLOAD_STATUS_LABELS } from "@/lib/pwa/policy";
+import { makeClientId, type OfflineUpload } from "@/lib/pwa/offline-core";
+import {
+  enqueueUpload,
+  removeUpload,
+  retryUpload,
+  subscribeOfflineChange,
+} from "@/lib/pwa/sync";
 import {
   deleteAlbum,
   deleteMedia,
@@ -19,18 +29,32 @@ import {
 } from "@/lib/actions/media";
 import type { AlbumWithMedia, MediaWithUrls } from "@/lib/types";
 
+function uploadStatusLabel(upload: OfflineUpload, online: boolean): string {
+  if (upload.status === "waiting" && !online) return SYNC_STATUS_LABELS.local;
+  return UPLOAD_STATUS_LABELS[upload.status];
+}
+
+function uploadPillTone(status: OfflineUpload["status"]): string {
+  if (status === "failed") return "border-red-200 bg-red-50 text-red-700";
+  if (status === "synced") return "border-line bg-cream text-charcoal/75";
+  return "border-gold/30 bg-[#fdf6e8] text-gold-deep";
+}
+
 export function GalleryTab({
   projectId,
+  ownerId,
   albums,
   guestUploadsEnabled,
   onToggleGuestUploads,
 }: {
   projectId: string;
+  ownerId: string;
   albums: AlbumWithMedia[];
   guestUploadsEnabled: boolean;
   onToggleGuestUploads: (next: boolean) => void;
 }) {
   const router = useRouter();
+  const { online } = usePwa();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -38,14 +62,58 @@ export function GalleryTab({
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newVisibility, setNewVisibility] = useState<"public" | "private">("public");
+  const [queue, setQueue] = useState<OfflineUpload[]>([]);
 
   const pending = albums.flatMap((album) => album.media.filter((m) => m.status === "pending" && m.source === "guest"));
+  const queued = queue.filter((item) => item.status !== "synced");
+  const queuedCount = queued.length;
+
+  const refreshQueue = useCallback(async () => {
+    try {
+      const all = await listUploads();
+      const mine = all
+        .filter((item) => item.ownerId === ownerId && item.projectId === projectId)
+        .sort((a, b) => b.createdAt - a.createdAt);
+      setQueue(mine);
+    } catch {
+      setQueue([]);
+    }
+  }, [ownerId, projectId]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void refreshQueue();
+    }, 0);
+    const unsubscribe = subscribeOfflineChange((detail) => {
+      if (detail.kind === "cleared") {
+        void refreshQueue();
+        return;
+      }
+      if (detail.kind !== "upload") return;
+      if (detail.ownerId !== ownerId || detail.projectId !== projectId) return;
+      void refreshQueue();
+      if (detail.status === "synced") router.refresh();
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [ownerId, projectId, refreshQueue, router]);
 
   async function run(key: string, action: () => Promise<{ ok: boolean; error?: string }>, success?: string) {
     setError("");
     setNotice("");
+    if (!online) {
+      setError("You're offline. Album changes, captions and approvals need an internet connection.");
+      return false;
+    }
     setBusy(key);
-    const result = await action();
+    let result: { ok: boolean; error?: string };
+    try {
+      result = await action();
+    } catch {
+      result = { ok: false, error: "The connection dropped before that change could be saved. It has not been applied." };
+    }
     setBusy(null);
     if (!result.ok) {
       setError(result.error || "Something went wrong. Please try again.");
@@ -54,6 +122,25 @@ export function GalleryTab({
     if (success) setNotice(success);
     router.refresh();
     return true;
+  }
+
+  async function handleUploadNow(id: string) {
+    setError("");
+    setNotice("");
+    const outcome = await retryUpload(id);
+    void refreshQueue();
+    if (outcome.ok) {
+      setNotice("Photo uploaded and added to the gallery.");
+      router.refresh();
+    } else {
+      setError("The upload could not finish. It is still saved on this device — try again when you're online.");
+      void refreshQueue();
+    }
+  }
+
+  async function handleRemoveUpload(id: string) {
+    await removeUpload(id);
+    void refreshQueue();
   }
 
   async function createAlbum() {
@@ -81,6 +168,49 @@ export function GalleryTab({
     <div className="flex flex-col gap-4">
       {error ? <Notice ok={false} text={error} /> : null}
       {notice ? <Notice ok text={notice} /> : null}
+      {!online ? (
+        <Notice
+          ok
+          text="You're offline. You can still add photos and videos — they'll be saved on this device and uploaded when you reconnect. Other gallery changes need an internet connection."
+        />
+      ) : null}
+
+      {queue.length > 0 ? (
+        <Panel
+          title={`Uploads from this device${queuedCount > 0 ? ` (${queuedCount} pending)` : ""}`}
+          description="Photos and videos you add are saved on this device first, then uploaded automatically when you're online."
+        >
+          <ul className="flex flex-col gap-2">
+            {queue.map((item) => (
+              <li key={item.id} className="flex flex-col gap-2 rounded-2xl border border-line bg-cream/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="truncate text-[0.85rem] font-medium text-ink">{item.fileName}</p>
+                  <p className="mt-0.5 text-[0.75rem] text-muted">
+                    {albums.find((a) => a.id === item.albumId)?.name ?? "No album"} · {formatFileSize(item.size)}
+                    {item.error ? ` · ${item.error}` : ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <span className={`rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold ${uploadPillTone(item.status)}`}>
+                    {uploadStatusLabel(item, online)}
+                  </span>
+                  {item.status === "waiting" || item.status === "failed" ? (
+                    <MiniButton tone="ink" disabled={!online} onClick={() => void handleUploadNow(item.id)}>
+                      <Icon name="upload" size={13} />
+                      {item.status === "failed" ? "Retry upload" : "Upload now"}
+                    </MiniButton>
+                  ) : null}
+                  {item.status !== "syncing" ? (
+                    <MiniButton tone="danger" title="Remove from queue" onClick={() => void handleRemoveUpload(item.id)}>
+                      <Icon name="trash" size={13} />
+                    </MiniButton>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
 
       <Panel
         title="Guest uploads"
@@ -198,6 +328,7 @@ export function GalleryTab({
               <AlbumCard
                 key={album.id}
                 projectId={projectId}
+                ownerId={ownerId}
                 album={album}
                 allAlbums={albums}
                 isFirst={index === 0}
@@ -216,6 +347,7 @@ export function GalleryTab({
 
 function AlbumCard({
   projectId,
+  ownerId,
   album,
   allAlbums,
   isFirst,
@@ -225,6 +357,7 @@ function AlbumCard({
   run,
 }: {
   projectId: string;
+  ownerId: string;
   album: AlbumWithMedia;
   allAlbums: AlbumWithMedia[];
   isFirst: boolean;
@@ -243,26 +376,59 @@ function AlbumCard({
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState("");
   const [uploadError, setUploadError] = useState("");
+  const [uploadNotice, setUploadNotice] = useState("");
   const router = useRouter();
 
   async function handleFiles(list: FileList | null) {
     if (!list || list.length === 0) return;
     const files = Array.from(list);
     setUploadError("");
+    setUploadNotice("");
     setUploading(true);
     let done = 0;
-    for (const file of files) {
-      setProgress(`Uploading ${done + 1} of ${files.length}: ${file.name}`);
-      const result = await uploadOwnerFile({ projectId, purpose: "media", file, albumId: album.id });
-      if (!result.ok) {
+    let queued = 0;
+    try {
+      for (const file of files) {
+        const position = done + queued + 1;
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          setProgress(`Saving ${position} of ${files.length} on this device: ${file.name}`);
+          const saved = await enqueueUpload({ ownerId, projectId, albumId: album.id, file });
+          if (saved.ok) {
+            queued += 1;
+            continue;
+          }
+          setUploadError(`${file.name}: ${saved.error}`);
+          break;
+        }
+        setProgress(`Uploading ${position} of ${files.length}: ${file.name}`);
+        const clientId = makeClientId();
+        const result = await uploadOwnerFile({ projectId, purpose: "media", file, albumId: album.id, clientId });
+        if (result.ok) {
+          done += 1;
+          continue;
+        }
+        if (result.network) {
+          const saved = await enqueueUpload({ ownerId, projectId, albumId: album.id, file, clientId });
+          if (saved.ok) {
+            queued += 1;
+            continue;
+          }
+          setUploadError(`${file.name}: ${saved.error}`);
+          break;
+        }
         setUploadError(`${file.name}: ${result.error || "upload failed"}`);
         break;
       }
-      done += 1;
+    } finally {
+      setUploading(false);
+      setProgress("");
+      if (fileRef.current) fileRef.current.value = "";
     }
-    setUploading(false);
-    setProgress("");
-    if (fileRef.current) fileRef.current.value = "";
+    if (queued > 0) {
+      setUploadNotice(
+        `${queued} file${queued === 1 ? "" : "s"} saved on this device. They have not been uploaded yet and will sync when you're online.`,
+      );
+    }
     if (done > 0) router.refresh();
   }
 
@@ -335,6 +501,7 @@ function AlbumCard({
       />
       {progress ? <p className="mt-2 text-[0.8rem] text-gold-deep">{progress}</p> : null}
       {uploadError ? <p className="mt-2 text-[0.8rem] text-red-700">{uploadError}</p> : null}
+      {uploadNotice ? <p className="mt-2 text-[0.8rem] text-gold-deep">{uploadNotice}</p> : null}
 
       {editing ? (
         <div className="mt-4 rounded-2xl border border-line bg-white p-4">

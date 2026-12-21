@@ -5,14 +5,26 @@ import { useRouter } from "next/navigation";
 import { Logo } from "@/components/site/Logo";
 import { Icon } from "@/components/ui/Icon";
 import { logout } from "@/lib/actions/auth";
+import { clearPrivateOfflineData } from "@/lib/pwa/sync";
 
 export function AccountSuspended({ email }: { email: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
   async function signOut() {
+    if (!navigator.onLine) return;
     setBusy(true);
-    await logout();
+    try {
+      await logout();
+    } catch {
+      setBusy(false);
+      return;
+    }
+    try {
+      await clearPrivateOfflineData();
+    } catch {
+      // ignore
+    }
     router.replace("/");
     router.refresh();
   }

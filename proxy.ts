@@ -21,7 +21,17 @@ export async function proxy(request: NextRequest) {
 
   // Public pages (marketing, published celebrations, guest APIs) never need the
   // session, so they skip the Supabase Auth round-trip entirely.
-  if (!isProtected && !isAuthOnly) return NextResponse.next({ request });
+  if (!isProtected && !isAuthOnly) {
+    const response = NextResponse.next({ request });
+    // Password-unlocked celebration sites must never be stored by the service worker.
+    if (pathname.startsWith("/w/")) {
+      const hasUnlockCookie = request.cookies
+        .getAll()
+        .some((cookie) => cookie.name.startsWith("celebora_site_") || cookie.name.startsWith("celebora_gallery_"));
+      if (hasUnlockCookie) response.headers.set("X-Celebora-Cache", "no-store");
+    }
+    return response;
+  }
 
   const hasSessionCookie = request.cookies
     .getAll()

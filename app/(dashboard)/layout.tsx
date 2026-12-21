@@ -37,6 +37,7 @@ async function DashboardFrame({ children }: { children: ReactNode }) {
   return (
     <DashboardShell
       user={{
+        id: session.profile.id,
         name: session.profile.full_name || session.user.email?.split("@")[0] || "Friend",
         email: session.user.email ?? "",
         avatarUrl,

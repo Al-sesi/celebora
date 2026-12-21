@@ -67,7 +67,11 @@ export async function POST(request: Request) {
   }
 
   const ext = extensionForMime(mime);
-  const id = randomUUID();
+  const rawClientId = String(form.get("clientId") ?? "").trim();
+  const clientId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawClientId)
+    ? rawClientId.toLowerCase()
+    : null;
+  const id = clientId ?? randomUUID();
 
   /* Package storage allowance — every upload counts, including avatars and cover photos. */
   let entitlements: Entitlements;
@@ -124,8 +128,44 @@ export async function POST(request: Request) {
     albumId = album.id;
   }
 
-  /* Package limits (checked before anything is written to storage) */
   const kind = isVideoMime(mime) ? "video" : "image";
+  const mainPath = `${user.id}/${projectId}/${purpose === "media" ? "gallery" : "covers"}/${id}.${ext}`;
+
+  /* Idempotent retries: a queued upload that already finished (but whose response
+     was lost) returns the existing gallery item instead of creating a duplicate. */
+  if (purpose === "media" && clientId) {
+    try {
+      const { data: existingMedia } = await supabase
+        .from("media")
+        .select("id, thumb_path, kind")
+        .eq("owner_id", user.id)
+        .eq("project_id", projectId)
+        .eq("storage_path", mainPath)
+        .maybeSingle();
+      if (existingMedia) {
+        const existingThumb = (existingMedia.thumb_path as string | null) ?? null;
+        const { data: signed } = await supabase.storage
+          .from(MEDIA_BUCKET)
+          .createSignedUrls([mainPath, ...(existingThumb ? [existingThumb] : [])], 3600);
+        const url = signed?.[0]?.signedUrl ?? "";
+        const thumbUrl = existingThumb ? signed?.[1]?.signedUrl ?? url : url;
+        return NextResponse.json({
+          ok: true,
+          id: existingMedia.id,
+          path: mainPath,
+          thumbPath: existingThumb,
+          url,
+          thumbUrl,
+          kind: existingMedia.kind ?? kind,
+          reused: true,
+        });
+      }
+    } catch {
+      // Fall through to the normal upload path.
+    }
+  }
+
+  /* Package limits (checked before anything is written to storage) */
   const thumb = form.get("thumb");
   const thumbFile =
     purpose === "media" && thumb instanceof File && thumb.size > 0 && ALLOWED_IMAGE_TYPES.includes(guessMime(thumb))
@@ -170,10 +210,10 @@ export async function POST(request: Request) {
     }
   }
 
-  const path = `${user.id}/${projectId}/${purpose === "media" ? "gallery" : "covers"}/${id}.${ext}`;
+  const path = mainPath;
   const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
     contentType: mime,
-    upsert: false,
+    upsert: Boolean(clientId),
   });
   if (uploadError) return fail("The file could not be uploaded. Please try again.", 500);
 
@@ -193,7 +233,7 @@ export async function POST(request: Request) {
     const candidate = `${user.id}/${projectId}/thumbs/${id}.${extensionForMime(guessMime(thumbFile))}`;
     const { error: thumbError } = await supabase.storage.from(MEDIA_BUCKET).upload(candidate, thumbFile, {
       contentType: guessMime(thumbFile),
-      upsert: false,
+      upsert: Boolean(clientId),
     });
     if (!thumbError) thumbPath = candidate;
   }

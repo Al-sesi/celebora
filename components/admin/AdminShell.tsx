@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ROLE_LABELS, type AdminRole, type Permission } from "@/lib/admin-permissions";
 import { logout } from "@/lib/actions/auth";
+import { clearPrivateOfflineData } from "@/lib/pwa/sync";
 
 type NavItem = { href: string; label: string; icon: IconName; permission: Permission; exact?: boolean };
 
@@ -64,8 +65,19 @@ export function AdminShell({
   }, [open]);
 
   async function handleSignOut() {
+    if (!navigator.onLine) return;
     setSigningOut(true);
-    await logout();
+    try {
+      await logout();
+    } catch {
+      setSigningOut(false);
+      return;
+    }
+    try {
+      await clearPrivateOfflineData();
+    } catch {
+      // ignore
+    }
     router.replace("/");
     router.refresh();
   }

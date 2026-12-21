@@ -1,19 +1,32 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { usePwa } from "@/components/pwa/PwaProvider";
 import { WizardProgress } from "@/components/forms/WizardProgress";
 import { DraftExpiryNotice } from "@/components/ui/DraftExpiry";
 import { getOccasionCategory, contentFieldLabel } from "@/lib/occasions";
 import { saveProject } from "@/lib/actions/projects";
 import { prepareImage } from "@/lib/image-client";
+import { draftKey } from "@/lib/pwa/offline-core";
+import { SYNC_STATUS_LABELS } from "@/lib/pwa/policy";
+import { getDraft } from "@/lib/pwa/db";
+import {
+  claimOfflineOwner,
+  discardDraft,
+  resolveDraftKeepLocal,
+  saveDraftLocal,
+  syncDraft,
+} from "@/lib/pwa/sync";
 import type { ContentFieldKey, OccasionCategorySlug, SiteContent, Speaker } from "@/lib/types";
 
 export type DetailsProject = {
   id: string;
+  ownerId: string;
+  updatedAt: string;
   categorySlug: OccasionCategorySlug;
   occasionLabel: string;
   templateName: string;
@@ -24,6 +37,9 @@ export type DetailsProject = {
   content: SiteContent;
   heroImageUrl: string;
 };
+
+type DetailsSyncState = "idle" | "local" | "waiting" | "syncing" | "synced" | "failed" | "conflict";
+type PersistOutcome = "synced" | "offline" | "failed" | "conflict";
 
 const TEXTAREAS = new Set<ContentFieldKey>([
   "story",
@@ -72,35 +88,247 @@ function newId() {
 
 export function DetailsStep({ project }: { project: DetailsProject }) {
   const router = useRouter();
+  const { online } = usePwa();
   const category = getOccasionCategory(project.categorySlug);
   const [content, setContent] = useState<SiteContent>(project.content);
   const [heroUrl, setHeroUrl] = useState(project.heroImageUrl);
-  const [busy, setBusy] = useState<"" | "save" | "later" | "hero">("");
+  const [busy, setBusy] = useState<"" | "save" | "later" | "hero" | "conflict">("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [error, setError] = useState("");
+  const [syncState, setSyncState] = useState<DetailsSyncState>("idle");
+  const syncStateRef = useRef<DetailsSyncState>("idle");
+  const [syncError, setSyncError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const storageKey = draftKey(project.ownerId, project.id);
+
+  const latestRef = useRef<SiteContent>(project.content);
+  const savedRef = useRef<SiteContent>(project.content);
+  const baseUpdatedAtRef = useRef<string | null>(project.updatedAt ?? null);
+  const pausedRef = useRef(false);
+  const localReadyRef = useRef(false);
+  const syncingRef = useRef(false);
+
+  useEffect(() => {
+    latestRef.current = content;
+  }, [content]);
+
+  useEffect(() => {
+    syncStateRef.current = syncState;
+  }, [syncState]);
 
   function setField<K extends keyof SiteContent>(key: K, value: SiteContent[K]) {
-    setContent((prev) => ({ ...prev, [key]: value }));
+    setContent((prev) => {
+      const next = { ...prev, [key]: value };
+      latestRef.current = next;
+      return next;
+    });
   }
 
-  async function persist(): Promise<boolean> {
-    setError("");
-    const result = await saveProject({ id: project.id, title: content.title, content });
-    if (!result.ok) {
-      setError(result.error || "Your details could not be saved. Please try again.");
-      return false;
+  async function saveDetailsDraft(
+    next: SiteContent,
+    status: "local" | "waiting" | "failed" | "conflict",
+    detail?: string,
+  ): Promise<void> {
+    try {
+      await saveDraftLocal({
+        ownerId: project.ownerId,
+        projectId: project.id,
+        kind: "details",
+        snapshot: { title: next.title, content: next },
+        baseUpdatedAt: baseUpdatedAtRef.current,
+        status,
+        error: detail,
+      });
+      if (status === "local" || status === "waiting" || status === "conflict") setSyncState(status);
+    } catch {
+      // Local storage may be unavailable; server saves still work online.
     }
-    setMessage({ ok: true, text: "Saved." });
-    return true;
+  }
+
+  async function pushDraft(): Promise<PersistOutcome> {
+    if (syncingRef.current || pausedRef.current) return "failed";
+    const contentNow = latestRef.current;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      await saveDetailsDraft(contentNow, "waiting");
+      return "offline";
+    }
+    syncingRef.current = true;
+    setSyncState("syncing");
+    setSyncError("");
+    try {
+      await saveDetailsDraft(contentNow, "waiting");
+      const result = await syncDraft({ key: storageKey });
+      if (result.ok) {
+        if (result.updatedAt) baseUpdatedAtRef.current = result.updatedAt;
+        savedRef.current = result.snapshot.content;
+        const changedMidFlight = latestRef.current !== contentNow;
+        setSyncState(changedMidFlight ? "local" : "synced");
+        return changedMidFlight ? "failed" : "synced";
+      }
+      if (result.updatedAt) baseUpdatedAtRef.current = result.updatedAt;
+      if (result.code === "conflict") {
+        pausedRef.current = true;
+        setSyncError(result.error || "This website was changed somewhere else since you opened it.");
+        setSyncState("conflict");
+        return "conflict";
+      }
+      if (result.code === "offline") {
+        setSyncState("waiting");
+        return "offline";
+      }
+      setSyncError(result.error || "Your details could not be synced. They are saved on this device.");
+      setSyncState("failed");
+      return "failed";
+    } catch {
+      setSyncError("Your details could not be synced. They are saved on this device.");
+      setSyncState("failed");
+      return "failed";
+    } finally {
+      syncingRef.current = false;
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        await claimOfflineOwner(project.ownerId);
+        const draft = await getDraft(storageKey);
+        if (cancelled) return;
+        if (draft && draft.kind === "details") {
+          if (draft.baseUpdatedAt) baseUpdatedAtRef.current = draft.baseUpdatedAt;
+          const draftContent = draft.snapshot.content;
+          latestRef.current = draftContent;
+          setContent(draftContent);
+          if (draftContent.heroImage !== project.content.heroImage) {
+            setHeroUrl(/^https?:\/\//i.test(draftContent.heroImage || "") ? draftContent.heroImage : "");
+          }
+          if (draft.status === "failed" || draft.status === "conflict") {
+            pausedRef.current = true;
+            setSyncError(draft.error || "Your saved changes could not be synced.");
+            setSyncState(draft.status);
+          } else {
+            setSyncState(draft.status === "syncing" ? (navigator.onLine ? "local" : "waiting") : draft.status);
+            if (navigator.onLine && draft.status !== "syncing") {
+              await pushDraft();
+            }
+          }
+        }
+      } catch {
+        // Offline draft storage is optional; the form still works online.
+      } finally {
+        if (!cancelled) localReadyRef.current = true;
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!localReadyRef.current) return;
+    if (content === savedRef.current) return;
+    const timer = window.setTimeout(() => {
+      if (pausedRef.current) return;
+      const onlineNow = typeof navigator === "undefined" ? true : navigator.onLine;
+      const status = onlineNow ? "local" : "waiting";
+      setSyncState(status);
+      void saveDetailsDraft(latestRef.current, status);
+    }, 350);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [content]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      if (pausedRef.current) {
+        if (syncStateRef.current === "failed") {
+          pausedRef.current = false;
+          setSyncError("");
+          if (latestRef.current === savedRef.current) {
+            setSyncState("synced");
+            return;
+          }
+          void pushDraft();
+        }
+        return;
+      }
+      if (latestRef.current !== savedRef.current) void pushDraft();
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function persist(): Promise<PersistOutcome> {
+    setError("");
+    setMessage(null);
+    const contentNow = latestRef.current;
+    const onlineNow = typeof navigator === "undefined" ? true : navigator.onLine;
+    if (!onlineNow) {
+      await saveDetailsDraft(contentNow, "waiting");
+      setSyncError("");
+      return "offline";
+    }
+    try {
+      await saveDetailsDraft(contentNow, "local");
+      const result = await saveProject({
+        id: project.id,
+        title: contentNow.title,
+        content: contentNow,
+        baseUpdatedAt: baseUpdatedAtRef.current,
+      });
+      if (result.ok) {
+        if (result.updatedAt) baseUpdatedAtRef.current = result.updatedAt;
+        savedRef.current = contentNow;
+        try {
+          await discardDraft(storageKey);
+        } catch {
+          // ignore
+        }
+        setSyncError("");
+        setSyncState("synced");
+        setMessage({ ok: true, text: "Saved." });
+        return "synced";
+      }
+      if (result.updatedAt) baseUpdatedAtRef.current = result.updatedAt;
+      if (result.code === "conflict") {
+        pausedRef.current = true;
+        await saveDetailsDraft(contentNow, "conflict", result.error);
+        setSyncError(result.error || "This website was changed somewhere else since you opened it.");
+        setSyncState("conflict");
+        return "conflict";
+      }
+      await saveDetailsDraft(contentNow, "local", result.error);
+      setError(result.error || "Your details could not be saved. Please try again.");
+      setSyncState("failed");
+      return "failed";
+    } catch {
+      await saveDetailsDraft(contentNow, "failed", "Your details could not be synced. They are saved on this device.");
+      setSyncError("Your details could not be synced. They are saved on this device.");
+      setSyncState("failed");
+      return "failed";
+    }
   }
 
   async function handleSave(destination: "editor" | "dashboard") {
     setBusy(destination === "editor" ? "save" : "later");
     setMessage(null);
-    const ok = await persist();
+    const outcome = await persist();
     setBusy("");
-    if (!ok) return;
+    if (outcome === "offline") {
+      if (destination === "dashboard") {
+        router.push("/dashboard");
+        return;
+      }
+      setMessage({
+        ok: true,
+        text: `${SYNC_STATUS_LABELS.local}. ${SYNC_STATUS_LABELS.waiting} — your details are not live yet. They will sync automatically when you reconnect and open the editor.`,
+      });
+      return;
+    }
+    if (outcome !== "synced") return;
     if (destination === "editor") {
       router.push(`/dashboard/websites/${project.id}`);
     } else {
@@ -108,8 +336,75 @@ export function DetailsStep({ project }: { project: DetailsProject }) {
     }
   }
 
+  async function handleRetrySync() {
+    if (syncingRef.current) return;
+    pausedRef.current = false;
+    setError("");
+    setSyncError("");
+    if (latestRef.current === savedRef.current) {
+      setSyncState("synced");
+      return;
+    }
+    await pushDraft();
+  }
+
+  async function handleKeepLocal() {
+    if (busy !== "") return;
+    setBusy("conflict");
+    setSyncError("");
+    try {
+      const contentNow = latestRef.current;
+      try {
+        await saveDraftLocal({
+          ownerId: project.ownerId,
+          projectId: project.id,
+          kind: "details",
+          snapshot: { title: contentNow.title, content: contentNow },
+          baseUpdatedAt: baseUpdatedAtRef.current,
+          status: "conflict",
+          error: syncError,
+        });
+      } catch {
+        // ignore
+      }
+      const result = await resolveDraftKeepLocal(storageKey);
+      if (result.ok) {
+        pausedRef.current = false;
+        if (result.updatedAt) baseUpdatedAtRef.current = result.updatedAt;
+        savedRef.current = result.snapshot.content;
+        latestRef.current = result.snapshot.content;
+        setContent(result.snapshot.content);
+        setSyncError("");
+        setSyncState("synced");
+        setMessage({ ok: true, text: "Your changes were saved and synced." });
+        return;
+      }
+      if (result.updatedAt) baseUpdatedAtRef.current = result.updatedAt;
+      setSyncError(result.error || "Your details could not be synced. They are saved on this device.");
+      setSyncState(result.code === "offline" ? "waiting" : result.code === "conflict" ? "conflict" : "failed");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function handleUseServer() {
+    if (busy !== "") return;
+    setBusy("conflict");
+    try {
+      await discardDraft(storageKey);
+    } catch {
+      // ignore
+    }
+    window.location.reload();
+  }
+
   async function handleHero(file: File | undefined) {
     if (!file) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("Connect to the internet to upload a cover photo. You can still edit and save your details on this device.");
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
     setError("");
     setBusy("hero");
     try {
@@ -118,8 +413,18 @@ export function DetailsStep({ project }: { project: DetailsProject }) {
       form.append("file", new File([prepared.main], "cover.jpg", { type: "image/jpeg" }));
       form.append("purpose", "cover");
       form.append("projectId", project.id);
-      const response = await fetch("/api/upload", { method: "POST", body: form });
-      const data = (await response.json()) as { ok: boolean; path?: string; url?: string; error?: string };
+      let response: Response;
+      try {
+        response = await fetch("/api/upload", { method: "POST", body: form });
+      } catch {
+        throw new Error("The photo could not be uploaded. Check your connection and try again.");
+      }
+      let data: { ok: boolean; path?: string; url?: string; error?: string };
+      try {
+        data = (await response.json()) as typeof data;
+      } catch {
+        throw new Error("The photo could not be uploaded. Check your connection and try again.");
+      }
       if (!data.ok || !data.path) throw new Error(data.error || "The photo could not be uploaded.");
       setField("heroImage", data.path);
       setHeroUrl(data.url ?? "");
@@ -175,6 +480,59 @@ export function DetailsStep({ project }: { project: DetailsProject }) {
           {message.text}
         </p>
       ) : null}
+      {syncState === "local" ? (
+        <p role="status" className="rounded-2xl border border-line bg-blush-soft px-4 py-3 text-[0.88rem] text-gold-deep">
+          {SYNC_STATUS_LABELS.local}. Choose a save option below to sync your details to your website.
+        </p>
+      ) : null}
+      {syncState === "waiting" ? (
+        <p role="status" className="rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3 text-[0.88rem] text-ink">
+          {SYNC_STATUS_LABELS.local}. {SYNC_STATUS_LABELS.waiting} — your details are not live yet. They will sync automatically when you reconnect.
+        </p>
+      ) : null}
+      {syncState === "syncing" ? (
+        <p role="status" className="rounded-2xl border border-line bg-white px-4 py-3 text-[0.88rem] text-muted">
+          {SYNC_STATUS_LABELS.syncing}
+        </p>
+      ) : null}
+      {syncState === "failed" ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[0.88rem] text-red-700">
+          <span>
+            Sync failed — {syncError || "your details could not be synced."} Your changes are saved on this device and are not live yet.
+          </span>
+          <button type="button" onClick={() => void handleRetrySync()} className="font-semibold underline underline-offset-4">
+            Retry sync
+          </button>
+        </div>
+      ) : null}
+      {syncState === "conflict" ? (
+        <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-[0.88rem] text-amber-900">
+          <div>
+            <p className="font-semibold">Sync conflict — this website was changed somewhere else since you opened it.</p>
+            <p className="mt-1">
+              {syncError ? `${syncError} ` : ""}Your changes are saved on this device only and are not live yet. Choose which version to keep.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy !== ""}
+              onClick={() => void handleKeepLocal()}
+              className="rounded-full bg-ink px-4 py-1.5 text-[0.8rem] font-semibold text-ivory transition hover:bg-charcoal disabled:opacity-60"
+            >
+              {busy === "conflict" ? "Syncing…" : "Keep my changes"}
+            </button>
+            <button
+              type="button"
+              disabled={busy !== ""}
+              onClick={() => void handleUseServer()}
+              className="rounded-full border border-ink/20 bg-white px-4 py-1.5 text-[0.8rem] font-semibold text-ink transition hover:border-ink disabled:opacity-60"
+            >
+              Use the latest server version
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="rounded-[1.75rem] border border-line bg-white p-5 shadow-[var(--shadow-soft)] sm:p-8">
         <div className="grid gap-5 sm:grid-cols-2">
@@ -207,7 +565,7 @@ export function DetailsStep({ project }: { project: DetailsProject }) {
                         <button
                           type="button"
                           onClick={() => fileRef.current?.click()}
-                          disabled={busy === "hero"}
+                          disabled={busy === "hero" || !online}
                           className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-[0.8rem] font-medium text-ink transition hover:border-ink disabled:opacity-50"
                         >
                           <Icon name="upload" size={14} />
@@ -226,6 +584,9 @@ export function DetailsStep({ project }: { project: DetailsProject }) {
                           </button>
                         ) : null}
                       </div>
+                      {!online ? (
+                        <p className="mt-2 text-[0.78rem] text-muted">Cover photo uploads need an internet connection. Your text details can still be edited and saved on this device.</p>
+                      ) : null}
                     </div>
                   </div>
                 </div>

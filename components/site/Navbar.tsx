@@ -5,6 +5,7 @@ import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "./Logo";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { navLinks, siteConfig } from "@/lib/site";
 
 export function Navbar() {
@@ -64,6 +65,7 @@ export function Navbar() {
           </nav>
 
           <div className="hidden items-center gap-2 lg:flex">
+            <InstallAppButton tone="outline" label="Install Celebora" className="hidden xl:inline-flex" />
             <Button href="/login" variant="ghost" size="sm">
               Login
             </Button>
@@ -131,6 +133,7 @@ export function Navbar() {
             <Button href="/login" variant="outline" size="lg" className="w-full">
               Login
             </Button>
+            <InstallAppButton tone="menu" showWhenUnavailable />
           </div>
 
           <p className="mt-6 text-center text-xs text-muted">{siteConfig.location}</p>

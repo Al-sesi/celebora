@@ -44,9 +44,17 @@ export type ProjectActionResult = {
   slug?: string;
   reused?: boolean;
   /** Set when publishing requires a verified package; the UI shows the payment popup. */
-  code?: "payment_required";
+  code?: "payment_required" | "conflict";
   requiredPackage?: PublishPackageOption;
+  updatedAt?: string;
 };
+
+function hasRevisionConflict(base: string | null | undefined, server: string | null | undefined): boolean {
+  if (!base || !server) return false;
+  const baseMs = Date.parse(base);
+  const serverMs = Date.parse(server);
+  return Number.isFinite(baseMs) && Number.isFinite(serverMs) && serverMs > baseMs;
+}
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
@@ -186,13 +194,25 @@ export async function saveProject(input: {
   content?: Partial<SiteContent>;
   settings?: Partial<SiteSettings>;
   templateSlug?: string;
-}): Promise<{ ok: boolean; error?: string; updatedAt?: string }> {
+  /** Revision the client last synced; a newer server revision means another device saved first. */
+  baseUpdatedAt?: string | null;
+  /** Resolve a conflict in favour of this client's edit. */
+  force?: boolean;
+}): Promise<{ ok: boolean; error?: string; updatedAt?: string; code?: "conflict" | "not_found" | "auth" }> {
   const user = await getAuthUser();
-  if (!user) return { ok: false, error: "Please sign in again." };
-  if (!isUuid(input.id)) return { ok: false, error: "Website not found." };
+  if (!user) return { ok: false, error: "Please sign in again.", code: "auth" };
+  if (!isUuid(input.id)) return { ok: false, error: "Website not found.", code: "not_found" };
 
   const existing = await getOwnerProject(input.id);
-  if (!existing || existing.owner_id !== user.id) return { ok: false, error: "Website not found." };
+  if (!existing || existing.owner_id !== user.id) return { ok: false, error: "Website not found.", code: "not_found" };
+  if (!input.force && hasRevisionConflict(input.baseUpdatedAt, existing.updated_at)) {
+    return {
+      ok: false,
+      code: "conflict",
+      error: "This website was changed somewhere else since you opened it.",
+      updatedAt: existing.updated_at,
+    };
+  }
 
   try {
     const supabase = await createSupabaseServerClient();
@@ -630,11 +650,21 @@ export async function saveEvents(input: {
     dress_code: string | null;
     image_url: string | null;
   }>;
+  baseUpdatedAt?: string | null;
+  force?: boolean;
 }): Promise<ProjectActionResult> {
   const user = await getAuthUser();
   if (!user) return { ok: false, error: "Please sign in again." };
   const existing = await getOwnerProject(input.id);
   if (!existing || existing.owner_id !== user.id) return { ok: false, error: "Website not found." };
+  if (!input.force && hasRevisionConflict(input.baseUpdatedAt, existing.updated_at)) {
+    return {
+      ok: false,
+      code: "conflict",
+      error: "This website was changed somewhere else since you opened it.",
+      updatedAt: existing.updated_at,
+    };
+  }
   if (!Array.isArray(input.events)) return { ok: false, error: "Invalid schedule." };
   if (input.events.length > 30) return { ok: false, error: "You can add up to 30 events." };
   // Drafts can be edited freely on any design; the package schedule allowance
@@ -689,7 +719,15 @@ export async function saveEvents(input: {
       const { error } = await supabase.from("project_events").insert(rows);
       if (error) return { ok: false, error: "The schedule could not be saved. Please try again." };
     }
-    return { ok: true, id: existing.id };
+    const touchedAt = new Date().toISOString();
+    const { data: touched, error: touchError } = await supabase
+      .from("projects")
+      .update({ updated_at: touchedAt })
+      .eq("id", existing.id)
+      .eq("owner_id", user.id)
+      .select("updated_at")
+      .single();
+    return { ok: true, id: existing.id, updatedAt: !touchError && touched?.updated_at ? touched.updated_at : touchedAt };
   } catch {
     return { ok: false, error: "The schedule could not be saved right now. Please try again." };
   }

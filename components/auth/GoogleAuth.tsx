@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { signInWithGoogle } from "@/lib/actions/auth";
-import { authErrorClass } from "@/components/auth/styles";
+import { usePwa } from "@/components/pwa/PwaProvider";
+import { authErrorClass, authNoticeClass } from "@/components/auth/styles";
 
 export function GoogleLogo({ size = 18 }: { size?: number }) {
   return (
@@ -27,12 +28,27 @@ export function GoogleLogo({ size = 18 }: { size?: number }) {
   );
 }
 
+export function AuthOfflineNotice({ text }: { text: string }) {
+  const { online } = usePwa();
+  if (online) return null;
+  return (
+    <p role="status" className={`mt-6 ${authNoticeClass}`}>
+      {text}
+    </p>
+  );
+}
+
 export function GoogleAuthButton({ next }: { next?: string }) {
+  const { online } = usePwa();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function handleClick() {
     setError("");
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("Google sign-in needs an internet connection. Reconnect and try again.");
+      return;
+    }
     setBusy(true);
     try {
       const result = await signInWithGoogle({ next });
@@ -53,7 +69,7 @@ export function GoogleAuthButton({ next }: { next?: string }) {
       <button
         type="button"
         onClick={handleClick}
-        disabled={busy}
+        disabled={busy || !online}
         aria-busy={busy}
         className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-charcoal/20 bg-white px-6 py-3.5 text-[0.95rem] font-medium tracking-tight text-ink shadow-[var(--shadow-soft)] transition-all duration-300 ease-[var(--ease-lux)] hover:-translate-y-0.5 hover:border-ink hover:bg-cream disabled:pointer-events-none disabled:opacity-60"
       >
@@ -63,6 +79,11 @@ export function GoogleAuthButton({ next }: { next?: string }) {
       {error ? (
         <p role="alert" className={`mt-4 ${authErrorClass}`}>
           {error}
+        </p>
+      ) : null}
+      {!online && !error ? (
+        <p role="status" className={`mt-4 ${authNoticeClass}`}>
+          Google sign-in needs an internet connection.
         </p>
       ) : null}
     </div>

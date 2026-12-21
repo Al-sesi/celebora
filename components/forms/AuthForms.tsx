@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { AuthDivider, GoogleAuthButton } from "@/components/auth/GoogleAuth";
+import { usePwa } from "@/components/pwa/PwaProvider";
+import { AuthDivider, AuthOfflineNotice, GoogleAuthButton } from "@/components/auth/GoogleAuth";
 import {
   registerAccount,
   requestPasswordReset,
@@ -48,6 +49,7 @@ function PasswordStrengthHint({ password }: { password: string }) {
 /* ------------------------------------------------------------------ */
 export function RegisterForm() {
   const router = useRouter();
+  const { online } = usePwa();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") ?? undefined;
 
@@ -66,6 +68,9 @@ export function RegisterForm() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Please enter a valid email address.");
     if (password.length < 8) return setError("Your password must be at least 8 characters.");
     if (password !== confirm) return setError("The two passwords do not match.");
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      return setError("Creating an account needs an internet connection. Reconnect and try again.");
+    }
 
     setBusy("register");
     const result = await registerAccount({ fullName, email, password, next });
@@ -94,6 +99,7 @@ export function RegisterForm() {
       </div>
 
       <AuthDivider />
+      <AuthOfflineNotice text="You're offline. Creating an account needs an internet connection." />
 
       <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         <label className="flex flex-col gap-2">
@@ -163,7 +169,7 @@ export function RegisterForm() {
           />
         </label>
 
-        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={busy === "register"}>
+        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={busy === "register" || !online}>
           {busy === "register" ? "Creating your account…" : "Create account"}
           {busy !== "register" && <Icon name="arrow-right" size={18} />}
         </Button>
@@ -201,6 +207,7 @@ export function RegisterForm() {
 /* Forgot password                                                     */
 /* ------------------------------------------------------------------ */
 export function ForgotPasswordForm() {
+  const { online } = usePwa();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -212,6 +219,10 @@ export function ForgotPasswordForm() {
     setNotice("");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError("Please enter a valid email address.");
+      return;
+    }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("Sending a reset link needs an internet connection. Reconnect and try again.");
       return;
     }
     setBusy(true);
@@ -230,6 +241,7 @@ export function ForgotPasswordForm() {
       <p className="mt-2.5 text-[0.95rem] leading-relaxed text-muted">
         Enter the email address linked to your account and we will send you a link to choose a new password.
       </p>
+      <AuthOfflineNotice text="You're offline. Sending a password reset link needs an internet connection." />
 
       <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         <label className="flex flex-col gap-2">
@@ -245,7 +257,7 @@ export function ForgotPasswordForm() {
             className={authInputClass}
           />
         </label>
-        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={busy}>
+        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={busy || !online}>
           {busy ? "Sending link…" : "Send reset link"}
           {!busy && <Icon name="mail" size={17} />}
         </Button>
@@ -277,6 +289,7 @@ export function ForgotPasswordForm() {
 /* ------------------------------------------------------------------ */
 export function ResetPasswordForm() {
   const router = useRouter();
+  const { online } = usePwa();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -288,6 +301,9 @@ export function ResetPasswordForm() {
     setError("");
     if (password.length < 8) return setError("Your new password must be at least 8 characters.");
     if (password !== confirm) return setError("The two passwords do not match.");
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      return setError("Saving a new password needs an internet connection. Reconnect and try again.");
+    }
     setBusy(true);
     const result = await updatePasswordAfterReset({ password });
     if (!result.ok) {
@@ -306,6 +322,7 @@ export function ResetPasswordForm() {
       <p className="mt-2.5 text-[0.95rem] leading-relaxed text-muted">
         Pick a strong password you have not used before.
       </p>
+      <AuthOfflineNotice text="You're offline. Saving a new password needs an internet connection." />
 
       <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         <label className="flex flex-col gap-2">
@@ -335,7 +352,7 @@ export function ResetPasswordForm() {
             className={authInputClass}
           />
         </label>
-        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={busy}>
+        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={busy || !online}>
           {busy ? "Saving…" : "Save new password"}
         </Button>
       </form>
@@ -359,6 +376,7 @@ export function ResetPasswordForm() {
 /* ------------------------------------------------------------------ */
 export function VerifyEmailPanel() {
   const searchParams = useSearchParams();
+  const { online } = usePwa();
   const initialEmail = searchParams.get("email") ?? "";
   const [email, setEmail] = useState(initialEmail);
   const [busy, setBusy] = useState(false);
@@ -371,6 +389,10 @@ export function VerifyEmailPanel() {
     setNotice("");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError("Please enter a valid email address.");
+      return;
+    }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("Sending a verification email needs an internet connection. Reconnect and try again.");
       return;
     }
     setBusy(true);
@@ -399,6 +421,7 @@ export function VerifyEmailPanel() {
           "We sent you a verification link. Open the link in your inbox to activate your account, then sign in."
         )}
       </p>
+      <AuthOfflineNotice text="You're offline. Resending a verification email needs an internet connection." />
 
       <form className="mt-7 flex flex-col gap-4" onSubmit={handleResend} noValidate>
         <label className="flex flex-col gap-2">
@@ -414,7 +437,7 @@ export function VerifyEmailPanel() {
             className={authInputClass}
           />
         </label>
-        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
+        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy || !online}>
           {busy ? "Sending…" : "Resend verification email"}
         </Button>
       </form>

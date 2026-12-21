@@ -1,6 +1,7 @@
 import { Container } from "@/components/ui/Container";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "./Logo";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { footerColumns, siteConfig } from "@/lib/site";
 import { getCopyrightYear } from "@/lib/build-info";
 
@@ -59,6 +60,7 @@ export async function Footer() {
           <p>
             © {year} {siteConfig.name}. Crafted with care for your celebrations.
           </p>
+          <InstallAppButton tone="footer" showWhenUnavailable />
         </div>
       </Container>
     </footer>

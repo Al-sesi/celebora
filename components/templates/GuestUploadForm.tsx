@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { prepareImage } from "@/lib/image-client";
+import { usePwa } from "@/components/pwa/PwaProvider";
 import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, formatFileSize } from "@/lib/media";
 
 type AlbumOption = { id: string; name: string };
@@ -20,6 +21,7 @@ export function GuestUploadForm({
   title: string;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const { online } = usePwa();
   const [name, setName] = useState("");
   const [albumId, setAlbumId] = useState("");
   const [caption, setCaption] = useState("");
@@ -82,6 +84,10 @@ export function GuestUploadForm({
     }
     if (files.length === 0) {
       setError("Choose at least one photo or video to upload.");
+      return;
+    }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("Uploading photos needs an internet connection. Your files have not been sent — reconnect and try again.");
       return;
     }
 
@@ -309,6 +315,11 @@ export function GuestUploadForm({
           />
         </div>
 
+        {!online ? (
+          <p role="status" className="rounded-2xl border border-[var(--t-line)] bg-[var(--t-bg)] px-4 py-3 text-sm text-[var(--t-ink)]">
+            You&apos;re offline. Sending photos to the host needs an internet connection — your files have not been sent.
+          </p>
+        ) : null}
         {error ? (
           <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
@@ -317,7 +328,7 @@ export function GuestUploadForm({
 
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || !online}
           className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--t-accent)] px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--t-on-accent)] transition hover:opacity-90 disabled:opacity-60"
         >
           {busy ? (

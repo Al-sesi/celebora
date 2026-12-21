@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
+import { usePwa } from "@/components/pwa/PwaProvider";
 import { PromotionPrice } from "@/components/sections/PromotionPrice";
 import { Notice, inputClass, labelClass } from "@/components/editor/ui";
 import { startCheckout } from "@/lib/actions/billing";
@@ -60,6 +61,7 @@ const TXN_STATUS_STYLE: Record<string, string> = {
 
 export function BillingPanel({ effective, entitlements, packages, promotions, serverNowMs, usage, transactions, projectId, preselect, backHref, backLabel, nowMs }: Props) {
   const router = useRouter();
+  const { online } = usePwa();
   const [discountCode, setDiscountCode] = useState("");
   const [busySlug, setBusySlug] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -83,6 +85,10 @@ export function BillingPanel({ effective, entitlements, packages, promotions, se
 
   async function checkout(pkg: Package) {
     if (busySlug) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("Payments need an internet connection. Reconnect to pay securely through Paystack — nothing has been charged.");
+      return;
+    }
     setBusySlug(pkg.slug);
     setError("");
     try {
@@ -132,6 +138,12 @@ export function BillingPanel({ effective, entitlements, packages, promotions, se
 
       {projectId ? (
         <Notice ok text="Choose a package below to unlock publishing. You will return to your website once Paystack confirms the payment." />
+      ) : null}
+      {!online ? (
+        <Notice
+          ok
+          text="You're offline. Package upgrades and payments go through Paystack and need an internet connection. The plan details shown here are a saved copy and may be out of date."
+        />
       ) : null}
 
       {/* Current plan + storage */}
@@ -350,7 +362,7 @@ export function BillingPanel({ effective, entitlements, packages, promotions, se
                   <button
                     type="button"
                     onClick={() => void checkout(pkg)}
-                    disabled={Boolean(busySlug)}
+                    disabled={Boolean(busySlug) || !online}
                     className={`mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[0.8rem] font-semibold transition disabled:cursor-wait disabled:opacity-60 ${
                       pkg.featured
                         ? "bg-[linear-gradient(100deg,#d9be7f,#c3a05b_45%,#9d7a38)] text-ink shadow-[var(--shadow-gold)] hover:brightness-[1.04]"

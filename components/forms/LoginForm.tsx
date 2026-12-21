@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { AuthDivider, GoogleAuthButton } from "@/components/auth/GoogleAuth";
+import { usePwa } from "@/components/pwa/PwaProvider";
+import { AuthDivider, AuthOfflineNotice, GoogleAuthButton } from "@/components/auth/GoogleAuth";
 import { describeAuthCallbackError } from "@/lib/auth-utils";
 import { loginWithPassword, resendVerification } from "@/lib/actions/auth";
 import {
@@ -17,6 +18,7 @@ import {
 
 export function LoginForm() {
   const router = useRouter();
+  const { online } = usePwa();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") ?? undefined;
   const callbackNotice = describeAuthCallbackError({
@@ -38,6 +40,10 @@ export function LoginForm() {
     setError("");
     setNotice("");
     setErrorCode("");
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("Signing in needs an internet connection. Reconnect and try again.");
+      return;
+    }
     setBusy("login");
     const result = await loginWithPassword({ email, password, next });
     if (!result.ok) {
@@ -79,6 +85,7 @@ export function LoginForm() {
       </div>
 
       <AuthDivider />
+      <AuthOfflineNotice text="You're offline. Signing in needs an internet connection." />
 
       <form className="flex flex-col gap-4" onSubmit={handleLogin} noValidate>
         <label className="flex flex-col gap-2">
@@ -124,7 +131,7 @@ export function LoginForm() {
           </span>
         </label>
 
-        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={busy === "login"}>
+        <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" disabled={busy === "login" || !online}>
           {busy === "login" ? "Signing in…" : "Log in"}
           {busy !== "login" && <Icon name="arrow-right" size={18} />}
         </Button>

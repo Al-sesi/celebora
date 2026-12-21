@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { submitRsvp } from "@/lib/actions/public";
+import { usePwa } from "@/components/pwa/PwaProvider";
 import type { RsvpSettings } from "@/lib/types";
 
 type Props = {
@@ -16,6 +17,8 @@ const inputClass =
 const labelClass = "mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--t-muted)]";
 
 export function RsvpForm({ slug, mode, rsvp, note }: Props) {
+  const { online } = usePwa();
+  const liveMode = mode === "live" && Boolean(slug);
   const storageKey = slug ? `celebora_rsvp_${slug}` : "";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -77,6 +80,10 @@ export function RsvpForm({ slug, mode, rsvp, note }: Props) {
     }
     if (!attending) {
       setError("Please let us know whether you can attend.");
+      return;
+    }
+    if (liveMode && typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("RSVP needs an internet connection. Your response has not been sent — reconnect and submit again.");
       return;
     }
 
@@ -297,6 +304,12 @@ export function RsvpForm({ slug, mode, rsvp, note }: Props) {
         />
       </div>
 
+      {liveMode && !online && (
+        <p role="status" className="mb-5 rounded-2xl border border-[var(--t-line)] bg-[var(--t-bg)] px-4 py-3 text-center text-xs font-medium leading-relaxed text-[var(--t-ink)]">
+          You&apos;re offline. Sending an RSVP needs an internet connection — your response has not been sent.
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
@@ -305,7 +318,7 @@ export function RsvpForm({ slug, mode, rsvp, note }: Props) {
 
       <button
         type="submit"
-        disabled={status === "submitting"}
+        disabled={status === "submitting" || (liveMode && !online)}
         className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--t-accent)] px-6 py-3.5 text-xs font-bold uppercase tracking-[0.18em] text-[var(--t-on-accent)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {status === "submitting" ? "Sending response…" : "Send RSVP"}

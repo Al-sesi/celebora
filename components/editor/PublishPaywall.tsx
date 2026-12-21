@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { usePwa } from "@/components/pwa/PwaProvider";
 import { Notice } from "@/components/editor/ui";
 import { PromotionPrice } from "@/components/sections/PromotionPrice";
 import { startCheckout } from "@/lib/actions/billing";
@@ -26,6 +27,7 @@ export function PublishPaywall({
   onClose: () => void;
   onPaid: () => void | Promise<void>;
 }) {
+  const { online } = usePwa();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -44,6 +46,10 @@ export function PublishPaywall({
 
   async function handleCheckout() {
     if (busy) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("Payment needs an internet connection. Reconnect to pay securely through Paystack — nothing has been charged.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -151,12 +157,17 @@ export function PublishPaywall({
           </label>
 
           {error ? <div className="mt-4"><Notice ok={false} text={error} /></div> : null}
+          {!online ? (
+            <div className="mt-4">
+              <Notice ok text="You're offline. Payment is processed securely through Paystack and needs an internet connection. Your draft, photos and changes stay saved on this device." />
+            </div>
+          ) : null}
 
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row-reverse sm:items-center">
             <button
               type="button"
               onClick={() => void handleCheckout()}
-              disabled={busy}
+              disabled={busy || !online}
               aria-busy={busy}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(100deg,#d9be7f,#c3a05b_45%,#9d7a38)] px-5 py-3 text-[0.86rem] font-semibold text-ink shadow-[var(--shadow-gold)] transition hover:brightness-[1.04] disabled:opacity-60 sm:w-auto sm:flex-1"
             >

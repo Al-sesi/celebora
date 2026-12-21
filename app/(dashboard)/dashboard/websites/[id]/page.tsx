@@ -99,6 +99,7 @@ async function EditorLoader({
     <EditorShell
       key={editorProject.id}
       project={editorProject}
+      ownerId={session.user.id}
       templates={templates}
       planActive={planState.entitlements.active}
       planName={planState.entitlements.planName}

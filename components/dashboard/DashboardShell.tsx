@@ -6,8 +6,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/site/Logo";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { logout } from "@/lib/actions/auth";
+import { claimOfflineOwner, clearPrivateOfflineData } from "@/lib/pwa/sync";
 
-type ShellUser = { name: string; email: string; avatarUrl: string | null; plan: string; isAdmin: boolean };
+type ShellUser = { id: string; name: string; email: string; avatarUrl: string | null; plan: string; isAdmin: boolean };
 
 const NAV: { href: string; label: string; icon: IconName; exact?: boolean }[] = [
   { href: "/dashboard", label: "Overview", icon: "grid", exact: true },
@@ -29,6 +30,11 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   const [open, setOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+
+  useEffect(() => {
+    void claimOfflineOwner(user.id);
+  }, [user.id]);
 
   if (lastPathname !== pathname) {
     setLastPathname(pathname);
@@ -43,8 +49,24 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
   }, [open]);
 
   async function handleSignOut() {
+    if (!navigator.onLine) {
+      setSignOutError("Connect to the internet to sign out safely. Your saved changes stay on this device.");
+      return;
+    }
     setSigningOut(true);
-    await logout();
+    setSignOutError("");
+    try {
+      await logout();
+    } catch {
+      setSigningOut(false);
+      setSignOutError("Signing out failed. Check your connection and try again.");
+      return;
+    }
+    try {
+      await clearPrivateOfflineData();
+    } catch {
+      // Local cleanup is best-effort; the session is already ended.
+    }
     router.replace("/");
     router.refresh();
   }
@@ -106,6 +128,11 @@ export function DashboardShell({ user, children }: { user: ShellUser; children: 
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
       </div>
+      {signOutError ? (
+        <p role="alert" className="mt-2 text-[0.74rem] leading-relaxed text-red-700">
+          {signOutError}
+        </p>
+      ) : null}
     </div>
   );
 

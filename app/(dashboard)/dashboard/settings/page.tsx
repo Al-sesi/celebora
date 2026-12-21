@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Icon } from "@/components/ui/Icon";
 import { PasswordSettings, ProfileSettings } from "@/components/dashboard/SettingsForms";
+import { OfflineSettingsPanel } from "@/components/dashboard/OfflineSettingsPanel";
 import { getAccountPlanState } from "@/lib/entitlements";
 import { getStorageUsage } from "@/lib/packages-server";
 import { getOwnerSession } from "@/lib/projects-server";
@@ -56,6 +57,7 @@ async function SettingsContent() {
         initialAvatarUrl={avatarUrl}
       />
       <PasswordSettings />
+      <OfflineSettingsPanel ownerId={profile?.id ?? ""} />
 
       <section className="rounded-[1.75rem] border border-line bg-cream/60 p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">

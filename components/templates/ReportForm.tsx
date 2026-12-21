@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { submitReport } from "@/lib/actions/public";
+import { usePwa } from "@/components/pwa/PwaProvider";
 import { REPORT_REASONS } from "@/lib/reports";
 
 const FIELD =
@@ -10,6 +11,7 @@ const FIELD =
 const LABEL = "mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--t-muted)]";
 
 export function ReportForm({ slug }: { slug: string }) {
+  const { online } = usePwa();
   const [reason, setReason] = useState("");
   const [detail, setDetail] = useState("");
   const [email, setEmail] = useState("");
@@ -23,6 +25,10 @@ export function ReportForm({ slug }: { slug: string }) {
     setError("");
     if (!reason) {
       setError("Please choose a reason for the report.");
+      return;
+    }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("Sending a report needs an internet connection. Reconnect and try again.");
       return;
     }
     setBusy(true);
@@ -59,6 +65,11 @@ export function ReportForm({ slug }: { slug: string }) {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4 text-left">
+      {!online ? (
+        <p role="status" className="rounded-2xl border border-[var(--t-line)] bg-[var(--t-bg)] px-4 py-2.5 text-sm text-[var(--t-ink)]">
+          You&apos;re offline. Sending a report needs an internet connection.
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
           {error}
@@ -123,7 +134,7 @@ export function ReportForm({ slug }: { slug: string }) {
 
       <button
         type="submit"
-        disabled={busy}
+        disabled={busy || !online}
         className="mt-1 rounded-full bg-[var(--t-accent)] px-6 py-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--t-on-accent)] transition hover:opacity-90 disabled:opacity-60"
       >
         {busy ? "Sending…" : "Send report"}

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#17140f" />
+    <title>You're offline · Celebora</title>
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+    <style>
+      :root {
+        --ivory: #fbf8f3;
+        --cream: #f4ede2;
+        --ink: #17140f;
+        --muted: #6f685d;
+        --gold: #c3a05b;
+        --gold-deep: #9d7a38;
+        --line: #e7ddcf;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        min-height: 100vh;
+        background:
+          radial-gradient(1100px 520px at 50% -10%, #f6ecdc 0%, rgba(246, 236, 220, 0) 70%),
+          var(--ivory);
+        color: var(--ink);
+        font-family: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        padding: 28px 18px 48px;
+      }
+      .wrap { max-width: 680px; margin: 0 auto; }
+      .brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 26px; }
+      .brand svg { width: 34px; height: 34px; border-radius: 10px; }
+      .brand span { font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; letter-spacing: 0.01em; }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        padding: 30px 24px 26px;
+        box-shadow: 0 20px 50px -28px rgba(23, 20, 15, 0.35);
+        text-align: center;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: var(--cream);
+        color: var(--gold-deep);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--gold); }
+      h1 {
+        margin: 16px 0 8px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 500;
+        font-size: clamp(1.7rem, 5vw, 2.2rem);
+        line-height: 1.15;
+      }
+      .lead { margin: 0 auto; max-width: 430px; color: var(--muted); font-size: 0.96rem; line-height: 1.65; }
+      .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 22px; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 999px;
+        padding: 12px 22px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--ink);
+        font-family: inherit;
+      }
+      .btn.primary {
+        border-color: transparent;
+        background: linear-gradient(100deg, #d9be7f, #c3a05b 45%, #9d7a38);
+        color: var(--ink);
+        box-shadow: 0 12px 26px -14px rgba(157, 122, 56, 0.8);
+      }
+      .saved { margin-top: 22px; text-align: left; }
+      .saved[hidden] { display: none; }
+      .saved h2 {
+        margin: 0 0 12px;
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .saved ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      .saved a {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 13px 16px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--ivory);
+        color: var(--ink);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .saved a:hover { border-color: var(--gold); }
+      .saved small { color: var(--muted); font-weight: 500; white-space: nowrap; }
+      .tip {
+        margin-top: 22px;
+        padding: 12px 16px;
+        border-radius: 16px;
+        background: var(--cream);
+        color: #5c5345;
+        font-size: 0.8rem;
+        line-height: 1.55;
+        text-align: left;
+      }
+      .foot { margin-top: 20px; text-align: center; font-size: 0.76rem; color: var(--muted); }
+      @media (min-width: 640px) { .card { padding: 38px 38px 32px; } }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="brand" aria-label="Celebora">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#e3cb92" />
+              <stop offset="0.5" stop-color="#c3a05b" />
+              <stop offset="1" stop-color="#9d7a38" />
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="#17140f" />
+          <path d="M16 4.5 18.5 12l7.5 2.5-7.5 2.5L16 24.5 13.5 17 6 14.5 13.5 12 16 4.5Z" fill="url(#g)" />
+          <path d="M24.5 20.5l.9 2.8 2.8.9-2.8.9-.9 2.8-.9-2.8-2.8-.9 2.8-.9.9-2.8Z" fill="url(#g)" />
+        </svg>
+        <span>Celebora</span>
+      </div>
+
+      <section class="card" aria-live="polite">
+        <span class="badge"><span class="dot"></span> You're offline</span>
+        <h1>You're offline.<br />You can still explore your saved Celebora content.</h1>
+        <p class="lead">
+          Pages you visited earlier stay available on this device. Published celebrations, photos and the dashboard open from your saved copy — live data and new actions will work again once you reconnect.
+        </p>
+
+        <div class="actions">
+          <button type="button" class="btn primary" id="retry">Try again</button>
+          <a class="btn" href="/">Open Celebora home</a>
+        </div>
+
+        <div class="saved" id="saved" hidden>
+          <h2>Saved on this device</h2>
+          <ul id="saved-list"></ul>
+        </div>
+
+        <p class="tip">
+          Keep this app on your Home Screen or desktop for quick access. When your connection returns, this page refreshes automatically and your saved changes sync.
+        </p>
+      </section>
+
+      <p class="foot">Celebora · Celebration websites</p>
+    </main>
+
+    <script>
+      (function () {
+        function init() {
+          var retry = document.getElementById("retry");
+          if (retry) retry.addEventListener("click", function () { window.location.reload(); });
+          window.addEventListener("online", function () { window.location.reload(); });
+
+          if (!("caches" in window)) return;
+          var sources = [
+            { name: "celebora-pages-v1", kind: "Page" },
+            { name: "celebora-private-v1", kind: "Saved copy" }
+          ];
+          var seen = {};
+          var items = [];
+
+          function labelFor(pathname, kind) {
+            var parts = pathname.split("/").filter(Boolean);
+            if (pathname === "/") return "Celebora home";
+            if (parts[0] === "w" && parts[1] && parts.length === 2) {
+              return "Celebration: " + decodeURIComponent(parts[1]).replace(/-/g, " ");
+            }
+            if (parts[0] === "template-preview" && parts[1]) {
+              return "Template preview: " + decodeURIComponent(parts[1]).replace(/-/g, " ");
+            }
+            if (pathname === "/dashboard") return "Dashboard (saved copy)";
+            if (parts[0] === "dashboard" && parts[1] === "websites" && parts[2]) return "Website editor (saved copy)";
+            if (pathname === "/create") return "New website (saved copy)";
+            if (parts[0] === "create" && parts[1]) return "Website details (saved copy)";
+            var text = parts.join(" / ").replace(/[-_]/g, " ");
+            return text.charAt(0).toUpperCase() + text.slice(1);
+          }
+
+          Promise.all(sources.map(function (source) {
+            return caches.open(source.name).then(function (cache) { return cache.keys(); }).then(function (requests) {
+              requests.forEach(function (request) {
+                try {
+                  var url = new URL(request.url);
+                  if (url.origin !== window.location.origin) return;
+                  var key = url.pathname + url.search;
+                  if (seen[key]) return;
+                  seen[key] = true;
+                  items.push({
+                    href: key,
+                    label: labelFor(url.pathname, source.kind),
+                    kind: source.kind === "Saved copy" ? "Dashboard" : (url.pathname.indexOf("/w/") === 0 ? "Celebration" : "Page")
+                  });
+                } catch (error) {}
+              });
+            }).catch(function () { return []; });
+          })).then(function () {
+            if (!items.length) return;
+            items.sort(function (a, b) {
+              if (a.kind === b.kind) return a.label.localeCompare(b.label);
+              return a.kind === "Celebration" ? -1 : 1;
+            });
+            var list = document.getElementById("saved-list");
+            var section = document.getElementById("saved");
+            items.slice(0, 12).forEach(function (item) {
+              var li = document.createElement("li");
+              var a = document.createElement("a");
+              a.href = item.href;
+              var span = document.createElement("span");
+              span.textContent = item.label;
+              var small = document.createElement("small");
+              small.textContent = item.kind;
+              a.appendChild(span);
+              a.appendChild(small);
+              li.appendChild(a);
+              list.appendChild(li);
+            });
+            section.hidden = false;
+          });
+        }
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+        else init();
+      })();
+    </script>
+  </body>
+</html>

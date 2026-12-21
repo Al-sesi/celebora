@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { usePwa } from "@/components/pwa/PwaProvider";
 import { CopyLinkButton } from "@/components/templates/CopyLink";
 import { DraftExpiryNotice } from "@/components/ui/DraftExpiry";
 import { PublishPaywall } from "@/components/editor/PublishPaywall";
@@ -44,6 +45,7 @@ export function PublishTab({
   onBeforePublish: () => Promise<void>;
   onStatusChange: (next: { status: "draft" | "published"; slug: string | null; publishState?: string }) => void;
 }) {
+  const { online } = usePwa();
   const [slugInput, setSlugInput] = useState(slug ?? "");
   const [lastSlug, setLastSlug] = useState(slug);
   const [check, setCheck] = useState<{ available: boolean; message: string; slug: string } | null>(null);
@@ -80,14 +82,24 @@ export function PublishTab({
     }
     setChecking(true);
     timerRef.current = setTimeout(async () => {
-      const result = await checkSlugAvailability({ slug: value, excludeId: projectId });
-      setChecking(false);
-      setCheck({ available: result.available, message: result.message, slug: result.slug });
+      try {
+        const result = await checkSlugAvailability({ slug: value, excludeId: projectId });
+        setChecking(false);
+        setCheck({ available: result.available, message: result.message, slug: result.slug });
+      } catch {
+        setChecking(false);
+        setCheck(null);
+        setNotice({ ok: false, text: "Link availability needs an internet connection. You can still type your link and publish when you're back online." });
+      }
     }, 450);
   }
 
   async function runPublish(overrideSlug?: string) {
     setNotice(null);
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setNotice({ ok: false, text: "Publishing needs an internet connection. Your changes are saved on this device — publish once you're back online." });
+      return;
+    }
     setBusy("publish");
     try {
       await onBeforePublish();
@@ -131,6 +143,10 @@ export function PublishTab({
 
   async function handleUnpublish() {
     setNotice(null);
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setNotice({ ok: false, text: "Unpublishing needs an internet connection. Your website is unchanged." });
+      return;
+    }
     setBusy("unpublish");
     const result = await unpublishProject({ id: projectId });
     setBusy("");
@@ -144,6 +160,10 @@ export function PublishTab({
 
   async function handleChangeLink() {
     setNotice(null);
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setNotice({ ok: false, text: "Changing your link needs an internet connection. Your link is unchanged." });
+      return;
+    }
     if (check && check.available === false) {
       setNotice({ ok: false, text: check.message });
       return;
@@ -172,6 +192,13 @@ export function PublishTab({
   return (
     <div className="flex flex-col gap-4">
       {notice ? <Notice ok={notice.ok} text={notice.text} /> : null}
+
+      {!online ? (
+        <Notice
+          ok
+          text="You're offline. Publishing, unpublishing, link changes and payments need an internet connection. Your saved changes stay on this device and will sync when you reconnect."
+        />
+      ) : null}
 
       {justPaid && displayState !== "published" ? (
         <Notice ok text="Payment verified — your package is active. Finish publishing your website below." />
@@ -290,19 +317,19 @@ export function PublishTab({
 
           <div className="flex flex-wrap gap-2.5">
             {!published ? (
-              <MiniButton tone="gold" onClick={() => void handlePublish()} disabled={busy !== "" || checking}>
+              <MiniButton tone="gold" onClick={() => void handlePublish()} disabled={busy !== "" || checking || !online}>
                 <Icon name="globe" size={15} />
                 {busy === "publish" ? "Publishing…" : "Publish website"}
               </MiniButton>
             ) : (
               <>
                 {slugChanged ? (
-                  <MiniButton tone="gold" onClick={() => void handleChangeLink()} disabled={busy !== "" || checking}>
+                  <MiniButton tone="gold" onClick={() => void handleChangeLink()} disabled={busy !== "" || checking || !online}>
                     <Icon name="link" size={15} />
                     {busy === "link" ? "Updating…" : "Update link"}
                   </MiniButton>
                 ) : null}
-                <MiniButton onClick={() => void handleUnpublish()} disabled={busy !== ""}>
+                <MiniButton onClick={() => void handleUnpublish()} disabled={busy !== "" || !online}>
                   <Icon name="eye-off" size={15} />
                   {busy === "unpublish" ? "Working…" : "Unpublish (back to draft)"}
                 </MiniButton>
